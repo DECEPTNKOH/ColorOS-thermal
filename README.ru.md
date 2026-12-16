@@ -59,7 +59,7 @@ OnePlus/ColorOS ограничивает большие ядра до 58% от �
 
 ## Журнал изменений
 
-Смотрите [CHANGELOG.md](CHANGELOG.md).
+Смотрите [CHANGELOG.ru.md](CHANGELOG.ru.md).
 
 ## Автор
 
