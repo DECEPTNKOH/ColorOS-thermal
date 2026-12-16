@@ -1,7 +1,8 @@
 <p align="center">
-  <strong>🌍 Language / Язык:</strong>
+  <strong>🌍 Language / Язык / 语言:</strong>
   <a href="README.md">English</a> &nbsp;|&nbsp;
-  <a href="README.ru.md"><strong>Русский</strong></a>
+  <a href="README.ru.md"><strong>Русский</strong></a> &nbsp;|&nbsp;
+  <a href="README.zh.md">中文</a>
 </p>
 
 # ColorOS Термоконтроль и облачное управление
