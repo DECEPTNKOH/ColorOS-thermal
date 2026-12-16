@@ -1049,6 +1049,7 @@ function applyLang() {
   const applyBtn = document.getElementById("apply");
   if (applyBtn) applyBtn.textContent = t("apply");
 
+  translatePanels();
   // Update loading texts
   const sub = document.getElementById("sub");
   if (sub) sub.textContent = t("reading");
@@ -1064,4 +1065,76 @@ function setLang(lang) {
   localStorage.setItem("uiLang", lang);
   applyLang();
   location.reload();
+}
+
+
+// Panel string replacements (static HTML)
+const PANEL_I18N = {
+  en: {
+    "当前上限": "Current limit",
+    "待命": "Standby",
+    "游戏在前台时满频": "Full frequency when game is in foreground",
+    "保护温区": "Protection zone",
+    "指定机身": "Specify body",
+    "自动(推荐)": "Auto (recommended)",
+    "指定机身表面": "Specify body surface",
+    "收回阈值": "Recovery threshold",
+    "机身/外壳": "Body / shell",
+    "CPU 结温": "CPU junction",
+    "可用内存": "Available memory",
+    "空闲": "Free",
+    "进程数": "Processes",
+    "负载 / 活动进程": "Load / active",
+    "一键清理后台": "Clean background",
+    "刷新": "Refresh",
+    "内存明细": "Memory details",
+    "CPU 明细": "CPU details",
+    "停止": "Stop",
+    "未安装": "Not installed",
+    "高风险": "High risk",
+    "谨慎": "Caution",
+    "关于我们": "About",
+    "更新日志": "Changelog",
+    "复制": "Copy",
+    "全部本地运行，数据不出设备。": "Runs entirely locally. No data leaves the device."
+  },
+  ru: {
+    "当前上限": "Текущий лимит",
+    "待命": "Ожидание",
+    "游戏在前台时满频": "Полная частота, когда игра на переднем плане",
+    "保护温区": "Зона защиты",
+    "指定机身": "Указать корпус",
+    "自动(推荐)": "Авто (рекомендуется)",
+    "指定机身表面": "Указать поверхность корпуса",
+    "收回阈值": "Порог возврата",
+    "机身/外壳": "Корпус",
+    "CPU 结温": "Температура CPU",
+    "可用内存": "Доступная память",
+    "空闲": "Свободно",
+    "进程数": "Процессов",
+    "负载 / 活动进程": "Нагрузка / активные",
+    "一键清理后台": "Очистить фон",
+    "刷新": "Обновить",
+    "内存明细": "Детали памяти",
+    "CPU 明细": "Детали CPU",
+    "停止": "Остановить",
+    "未安装": "Не установлено",
+    "高风险": "Высокий риск",
+    "谨慎": "Осторожно",
+    "关于我们": "О нас",
+    "更新日志": "Журнал обновлений",
+    "复制": "Копировать",
+    "全部本地运行，数据不出设备。": "Работает полностью локально. Данные не покидают устройство."
+  }
+};
+
+function translatePanels() {
+  if (currentLang === "zh") return;
+  const map = PANEL_I18N[currentLang] || {};
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while (node = walker.nextNode()) {
+    const t = node.textContent.trim();
+    if (map[t]) node.textContent = map[t];
+  }
 }
