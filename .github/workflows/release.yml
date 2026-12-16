@@ -1,0 +1,42 @@
+name: Build and Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v01.7.77-beta)'
+        required: true
+        default: 'v01.7.77-beta'
+      prerelease:
+        description: 'Mark as pre-release'
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup zip
+        run: sudo apt-get update && sudo apt-get install -y zip
+
+      - name: Build module zip
+        run: |
+          cd module
+          zip -r ../oplus-cloud-block-${{ github.event.inputs.tag }}.zip *
+          cd ..
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag }}
+          name: ${{ github.event.inputs.tag }}
+          prerelease: ${{ github.event.inputs.prerelease }}
+          files: oplus-cloud-block-${{ github.event.inputs.tag }}.zip
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
