@@ -1030,6 +1030,7 @@ function t(key) {
 }
 
 function applyLang() {
+  translatePanels();
   document.title = t("title");
   const h1 = document.querySelector("h1");
   if (h1) h1.textContent = t("title");
@@ -1049,7 +1050,6 @@ function applyLang() {
   const applyBtn = document.getElementById("apply");
   if (applyBtn) applyBtn.textContent = t("apply");
 
-  translatePanels();
   // Update loading texts
   const sub = document.getElementById("sub");
   if (sub) sub.textContent = t("reading");
@@ -1067,64 +1067,142 @@ function setLang(lang) {
   location.reload();
 }
 
-
-// Panel string replacements (static HTML)
 const PANEL_I18N = {
   en: {
-    "当前上限": "Current limit",
-    "待命": "Standby",
-    "游戏在前台时满频": "Full frequency when game is in foreground",
-    "保护温区": "Protection zone",
-    "指定机身": "Specify body",
-    "自动(推荐)": "Auto (recommended)",
-    "指定机身表面": "Specify body surface",
-    "收回阈值": "Recovery threshold",
-    "机身/外壳": "Body / shell",
-    "CPU 结温": "CPU junction",
-    "可用内存": "Available memory",
-    "空闲": "Free",
-    "进程数": "Processes",
-    "负载 / 活动进程": "Load / active",
-    "一键清理后台": "Clean background",
-    "刷新": "Refresh",
-    "内存明细": "Memory details",
-    "CPU 明细": "CPU details",
-    "停止": "Stop",
-    "未安装": "Not installed",
-    "高风险": "High risk",
-    "谨慎": "Caution",
-    "关于我们": "About",
-    "更新日志": "Changelog",
-    "复制": "Copy",
-    "全部本地运行，数据不出设备。": "Runs entirely locally. No data leaves the device."
+    '大核稳健档=游戏时大核只用第二高档（如 3187MHz→2726MHz），帧率几乎不掉、发热明显降低；GPU 过热保护=GPU 到触发温度就降大核；防掉帧变暗=机身到触发温度就整体降频，赶在屏幕被降刷新率/变暗之前降温；GPU 过热动作=触发时大核落稳健档，或「整体降频」（大中小核全部回到出厂上限，降温最快、性能降得也多）；GPU 上限=只降不升、不与温控抢写。收益需逐机实测。': 'Big core sweet spot = uses second-highest frequency during games (e.g. 3187→2726 MHz), almost no FPS drop, noticeably less heat. GPU overheat protection = lowers big cores when GPU hits trigger temp. Anti-stutter dimming = lowers all frequencies when body hits trigger temp, before the system drops refresh rate. GPU overheat action = big cores drop to sweet spot or full factory limits. GPU limit = only lowers, never raises. Results vary by device.',
+    '「仅游戏」：系统识别到的游戏，或你在下面勾选的应用，在前台时满频；切到后台 15 秒后收回，每个游戏可在「游戏记录」里单独设温度阈值。「指定应用」：只认勾选的应用（不启用系统游戏识别）。系统认不出游戏时，把它勾进指定应用即可在「仅游戏」模式下兜底。': 'Games only: system-recognized games or apps you select run at full frequency in the foreground; retracts after 15 seconds in the background. Each game can have its own temperature threshold in Game Records. Specific apps: only the apps you select (no system game detection).',
+    '吃鸡、王者、CODM 这类射击/MOBA/多数手游是 GPU 型——帧率吃 GPU，大核降点频率不伤帧（实测吃鸡：掉帧窗口 -91%，1% Low 从 60 提到 84）。原神等开放世界、重计算游戏是 CPU 型——帧率吃大核频率，降频会直接掉帧，选关闭。': 'Shooters/MOBA/most mobile games are GPU-bound — FPS depends on GPU, lowering big core frequency barely affects FPS. Open-world games like Genshin are CPU-bound — lowering frequency directly drops FPS, so disable it.',
+    '线程规则：先用 cpulimit.sh observe [包名] 只读观测，再写数据目录 smartsched.rules；没有规则不会扫描或修改线程。': 'Thread rules: first use cpulimit.sh observe [package] for read-only observation, then write rules to the data directory. Without rules, threads are not scanned or modified.',
+    '在「仅游戏」前台性能和日常系统调度之间自动切换。有适配档位时，日常可限制 CPU 最高频率；线程优化只使用你确认的规则，不会自动猜关键线程。': 'Automatically switches between foreground game performance and normal scheduling. Thread optimization only uses rules you have confirmed.',
+    '（触发温度各机型不同，和手感烫不烫没关系）。这里的思路是把大核的热降下来换屏幕不降档，不是继续加频率。按游戏类型点下面的预设就行。': '(Trigger temperatures vary by device and do not match how hot it feels.) The idea is to reduce big-core heat so the screen does not drop refresh rate, not to add more frequency. Use the presets below based on game type.',
+    '（随负载真实上升，保护才有效），阈值自动切到下面的 CPU 结温档。选「指定机身表面」时若本机没有该温区，仍会退回自动。': '(Protection is effective only when it rises with real load.) The threshold automatically switches to the CPU junction zone below. If the specified body zone is unavailable, it falls back to auto.',
+    '解除出厂施加的 CPU 频率上限（大核被压到硬件上限的 58%）。写入立即生效，无需重启。带有温度保护：超过阈值自动收回，降温后恢复。': 'Removes the factory CPU frequency limit (big cores capped at 58% of hardware max). Takes effect immediately, no reboot needed. Includes temperature protection: retracts above the threshold and restores when cooler.',
+    '进入游戏自动开始记录，切到后台超过 30 秒或退出游戏算一局结束（后台时间不计）。保留最近 50 局。': 'Recording starts automatically when a game is entered. Switching to the background for more than 30 seconds or exiting ends the session. Keeps the last 50 sessions.',
+    '超过阈值自动收回上限，降到阈值 −3°C 后恢复。调高会更热、更烫手。两个阈值各管一档，只按当前温区对应的那档生效。': 'Automatically retracts the limit above the threshold and restores it 3°C below. Raising it makes the device hotter. Each threshold controls one zone.',
+    '防止 OTA 覆盖 root': 'Prevent OTA from overwriting root',
+    'ColorOS 温控与云控': 'ColorOS Thermal & Cloud Control',
+    '性能与工具': 'Performance & Tools',
+    '云控拦截': 'Cloud Control Block',
+    '当前上限': 'Current limit',
+    '待命': 'Standby',
+    '未开启': 'Not enabled',
+    '保护温区': 'Protection zone',
+    '指定机身表面': 'Specify body surface',
+    '自动(推荐)': 'Auto (recommended)',
+    '收回阈值': 'Recovery threshold',
+    '机身/外壳': 'Body / shell',
+    '机身 / 外壳': 'Body / shell',
+    'CPU 结温': 'CPU junction',
+    '可用内存': 'Available memory',
+    '空闲': 'Free',
+    '进程数': 'Processes',
+    'zram 压缩占用': 'zram compressed',
+    '负载 / 活动进程': 'Load / active',
+    '一键清理后台': 'Clean background',
+    '刷新': 'Refresh',
+    '内存明细': 'Memory details',
+    'CPU 明细': 'CPU details',
+    '停止': 'Stop',
+    '开启': 'Enable',
+    '关闭': 'Disable',
+    '关闭并还原': 'Disable & Restore',
+    '应用': 'Apply',
+    '还原': 'Reset',
+    '读取中…': 'Reading…',
+    '处理中…': 'Processing…',
+    '尚未加载': 'Not loaded',
+    '未选择': 'Not selected',
+    '选择应用…': 'Select apps…',
+    '全局常开': 'Always on',
+    '仅游戏(推荐)': 'Games only (recommended)',
+    '指定应用': 'Specific apps',
+    '生效范围': 'Scope',
+    '温度保护': 'Temperature protection',
+    '智能调和': 'Smart balancing',
+    '游戏热预算': 'Game heat budget',
+    '恢复清空': 'Restore cleared',
+    '清空记录': 'Clear records',
+    '保守 50°': 'Conservative 50°',
+    '标准 55°(推荐)': 'Standard 55° (recommended)',
+    '激进 60°': 'Aggressive 60°',
+    '自动': 'Auto',
+    '关闭（CPU 型游戏）': 'Off (CPU-bound games)',
+    'GPU 型游戏（推荐）': 'GPU-bound games (recommended)',
+    '防掉帧变暗：关': 'Anti-stutter dimming: Off',
+    'GPU 过热保护：关': 'GPU overheat protection: Off',
+    '智能调和：关': 'Smart balancing: Off',
+    '日常降顶：自动': 'Daily limit: Auto',
+    '大核：满频': 'Big cores: Full',
+    '怎么选：': 'How to choose:',
+    '各管一档': 'each controls one zone'
   },
   ru: {
-    "当前上限": "Текущий лимит",
-    "待命": "Ожидание",
-    "游戏在前台时满频": "Полная частота, когда игра на переднем плане",
-    "保护温区": "Зона защиты",
-    "指定机身": "Указать корпус",
-    "自动(推荐)": "Авто (рекомендуется)",
-    "指定机身表面": "Указать поверхность корпуса",
-    "收回阈值": "Порог возврата",
-    "机身/外壳": "Корпус",
-    "CPU 结温": "Температура CPU",
-    "可用内存": "Доступная память",
-    "空闲": "Свободно",
-    "进程数": "Процессов",
-    "负载 / 活动进程": "Нагрузка / активные",
-    "一键清理后台": "Очистить фон",
-    "刷新": "Обновить",
-    "内存明细": "Детали памяти",
-    "CPU 明细": "Детали CPU",
-    "停止": "Остановить",
-    "未安装": "Не установлено",
-    "高风险": "Высокий риск",
-    "谨慎": "Осторожно",
-    "关于我们": "О нас",
-    "更新日志": "Журнал обновлений",
-    "复制": "Копировать",
-    "全部本地运行，数据不出设备。": "Работает полностью локально. Данные не покидают устройство."
+    '大核稳健档=游戏时大核只用第二高档（如 3187MHz→2726MHz），帧率几乎不掉、发热明显降低；GPU 过热保护=GPU 到触发温度就降大核；防掉帧变暗=机身到触发温度就整体降频，赶在屏幕被降刷新率/变暗之前降温；GPU 过热动作=触发时大核落稳健档，或「整体降频」（大中小核全部回到出厂上限，降温最快、性能降得也多）；GPU 上限=只降不升、不与温控抢写。收益需逐机实测。': 'Стабильный режим больших ядер = во время игр используется вторая по высоте частота (напр. 3187→2726 МГц), почти без потери FPS, заметно меньше нагрева. Защита от перегрева GPU = снижает большие ядра при достижении порога. Анти-затемнение = снижает все частоты при достижении порога корпуса, до того как система снизит частоту обновления. Результаты зависят от устройства.',
+    '「仅游戏」：系统识别到的游戏，或你在下面勾选的应用，在前台时满频；切到后台 15 秒后收回，每个游戏可在「游戏记录」里单独设温度阈值。「指定应用」：只认勾选的应用（不启用系统游戏识别）。系统认不出游戏时，把它勾进指定应用即可在「仅游戏」模式下兜底。': 'Только игры: системно распознанные игры или выбранные вами приложения работают на полной частоте на переднем плане; снижается через 15 секунд в фоне. Каждой игре можно задать свой порог в Записях игр. Указанные приложения: только выбранные вами (без системного распознавания игр).',
+    '吃鸡、王者、CODM 这类射击/MOBA/多数手游是 GPU 型——帧率吃 GPU，大核降点频率不伤帧（实测吃鸡：掉帧窗口 -91%，1% Low 从 60 提到 84）。原神等开放世界、重计算游戏是 CPU 型——帧率吃大核频率，降频会直接掉帧，选关闭。': 'Шутеры/MOBA/большинство мобильных игр зависят от GPU — FPS зависит от GPU, снижение частоты больших ядер почти не влияет на кадры. Открытый мир вроде Genshin зависит от CPU — снижение частоты напрямую роняет FPS, поэтому отключайте.',
+    '线程规则：先用 cpulimit.sh observe [包名] 只读观测，再写数据目录 smartsched.rules；没有规则不会扫描或修改线程。': 'Правила потоков: сначала используйте cpulimit.sh observe [пакет] для наблюдения, затем запишите правила в каталог данных. Без правил потоки не сканируются и не изменяются.',
+    '在「仅游戏」前台性能和日常系统调度之间自动切换。有适配档位时，日常可限制 CPU 最高频率；线程优化只使用你确认的规则，不会自动猜关键线程。': 'Автоматически переключается между производительностью игры и обычным планированием. Оптимизация потоков использует только подтверждённые вами правила.',
+    '（触发温度各机型不同，和手感烫不烫没关系）。这里的思路是把大核的热降下来换屏幕不降档，不是继续加频率。按游戏类型点下面的预设就行。': '(Пороговые температуры различаются по устройствам и не совпадают с ощущением жара.) Идея в том, чтобы снизить нагрев больших ядер, чтобы экран не сбрасывал частоту обновления. Используйте пресеты ниже по типу игры.',
+    '（随负载真实上升，保护才有效），阈值自动切到下面的 CPU 结温档。选「指定机身表面」时若本机没有该温区，仍会退回自动。': '(Защита эффективна только когда растёт с реальной нагрузкой.) Порог автоматически переключается на температуру CPU. Если указанная зона корпуса недоступна, возвращается к авто.',
+    '解除出厂施加的 CPU 频率上限（大核被压到硬件上限的 58%）。写入立即生效，无需重启。带有温度保护：超过阈值自动收回，降温后恢复。': 'Снимает заводской лимит частоты CPU (большие ядра ограничены 58% от максимума). Вступает в силу сразу, без перезагрузки. Есть температурная защита: снижает лимит выше порога и восстанавливает при охлаждении.',
+    '进入游戏自动开始记录，切到后台超过 30 秒或退出游戏算一局结束（后台时间不计）。保留最近 50 局。': 'Запись начинается автоматически при входе в игру. Переключение в фон более чем на 30 секунд или выход завершает сессию. Хранит последние 50 сессий.',
+    '超过阈值自动收回上限，降到阈值 −3°C 后恢复。调高会更热、更烫手。两个阈值各管一档，只按当前温区对应的那档生效。': 'Автоматически снижает лимит выше порога и восстанавливает его на 3°C ниже. Повышение делает устройство горячее. Каждый порог отвечает за свою зону.',
+    '防止 OTA 覆盖 root': 'Предотвратить перезапись root через OTA',
+    'ColorOS 温控与云控': 'ColorOS Термоконтроль и облачное управление',
+    '性能与工具': 'Производительность и инструменты',
+    '云控拦截': 'Блокировка облачного управления',
+    '当前上限': 'Текущий лимит',
+    '待命': 'Ожидание',
+    '未开启': 'Не включено',
+    '保护温区': 'Зона защиты',
+    '指定机身表面': 'Указать поверхность корпуса',
+    '自动(推荐)': 'Авто (рекомендуется)',
+    '收回阈值': 'Порог возврата',
+    '机身/外壳': 'Корпус',
+    '机身 / 外壳': 'Корпус',
+    'CPU 结温': 'Температура CPU',
+    '可用内存': 'Доступная память',
+    '空闲': 'Свободно',
+    '进程数': 'Процессов',
+    'zram 压缩占用': 'zram сжатие',
+    '负载 / 活动进程': 'Нагрузка / активные',
+    '一键清理后台': 'Очистить фон',
+    '刷新': 'Обновить',
+    '内存明细': 'Детали памяти',
+    'CPU 明细': 'Детали CPU',
+    '停止': 'Остановить',
+    '开启': 'Включить',
+    '关闭': 'Выключить',
+    '关闭并还原': 'Выключить и восстановить',
+    '应用': 'Применить',
+    '还原': 'Сбросить',
+    '读取中…': 'Чтение…',
+    '处理中…': 'Обработка…',
+    '尚未加载': 'Не загружено',
+    '未选择': 'Не выбрано',
+    '选择应用…': 'Выбрать приложения…',
+    '全局常开': 'Всегда включено',
+    '仅游戏(推荐)': 'Только игры (рекомендуется)',
+    '指定应用': 'Указанные приложения',
+    '生效范围': 'Область действия',
+    '温度保护': 'Температурная защита',
+    '智能调和': 'Умное балансирование',
+    '游戏热预算': 'Тепловой бюджет игры',
+    '恢复清空': 'Восстановить очищенное',
+    '清空记录': 'Очистить записи',
+    '保守 50°': 'Консервативно 50°',
+    '标准 55°(推荐)': 'Стандарт 55° (рекомендуется)',
+    '激进 60°': 'Агрессивно 60°',
+    '自动': 'Авто',
+    '关闭（CPU 型游戏）': 'Выкл (игры на CPU)',
+    'GPU 型游戏（推荐）': 'Игры на GPU (рекомендуется)',
+    '防掉帧变暗：关': 'Анти-затемнение: Выкл',
+    'GPU 过热保护：关': 'Защита от перегрева GPU: Выкл',
+    '智能调和：关': 'Умное балансирование: Выкл',
+    '日常降顶：自动': 'Дневной лимит: Авто',
+    '大核：满频': 'Большие ядра: Полная',
+    '怎么选：': 'Как выбрать:',
+    '各管一档': 'каждый отвечает за свою зону'
   }
 };
 
@@ -1134,7 +1212,10 @@ function translatePanels() {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node;
   while (node = walker.nextNode()) {
-    const t = node.textContent.trim();
-    if (map[t]) node.textContent = map[t];
+    let t = node.textContent;
+    for (const [zh, tr] of Object.entries(map)) {
+      if (t.includes(zh)) t = t.split(zh).join(tr);
+    }
+    if (t !== node.textContent) node.textContent = t;
   }
 }
