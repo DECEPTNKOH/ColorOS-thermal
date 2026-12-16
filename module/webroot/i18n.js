@@ -1097,13 +1097,18 @@ function detectLang() {
   return "zh";
 }
 
-let currentLang = localStorage.getItem("uiLang") || detectLang();
+let currentLang = detectLang();
+try {
+  const saved = localStorage.getItem("uiLang");
+  if (["zh", "en", "ru"].includes(saved)) currentLang = saved;
+} catch (_) { /* storage may be unavailable in some WebViews */ }
 
 function t(key) {
   return (I18N[currentLang] && I18N[currentLang][key]) || I18N.zh[key] || key;
 }
 
 function applyLang() {
+  document.documentElement.lang = currentLang;
   translatePanels();
   document.title = t("title");
   const h1 = document.querySelector("h1");
@@ -1135,161 +1140,1207 @@ function applyLang() {
 }
 
 function setLang(lang) {
+  if (!["zh", "en", "ru"].includes(lang)) return;
   currentLang = lang;
-  localStorage.setItem("uiLang", lang);
-  applyLang();
+  try { localStorage.setItem("uiLang", lang); } catch (_) { /* keep current session usable */ }
   location.reload();
 }
 
-const PANEL_I18N = {
-  en: {
-    '大核稳健档=游戏时大核只用第二高档（如 3187MHz→2726MHz），帧率几乎不掉、发热明显降低；GPU 过热保护=GPU 到触发温度就降大核；防掉帧变暗=机身到触发温度就整体降频，赶在屏幕被降刷新率/变暗之前降温；GPU 过热动作=触发时大核落稳健档，或「整体降频」（大中小核全部回到出厂上限，降温最快、性能降得也多）；GPU 上限=只降不升、不与温控抢写。收益需逐机实测。': 'Big core sweet spot = uses second-highest frequency during games (e.g. 3187→2726 MHz), almost no FPS drop, noticeably less heat. GPU overheat protection = lowers big cores when GPU hits trigger temp. Anti-stutter dimming = lowers all frequencies when body hits trigger temp, before the system drops refresh rate. GPU overheat action = big cores drop to sweet spot or full factory limits. GPU limit = only lowers, never raises. Results vary by device.',
-    '「仅游戏」：系统识别到的游戏，或你在下面勾选的应用，在前台时满频；切到后台 15 秒后收回，每个游戏可在「游戏记录」里单独设温度阈值。「指定应用」：只认勾选的应用（不启用系统游戏识别）。系统认不出游戏时，把它勾进指定应用即可在「仅游戏」模式下兜底。': 'Games only: system-recognized games or apps you select run at full frequency in the foreground; retracts after 15 seconds in the background. Each game can have its own temperature threshold in Game Records. Specific apps: only the apps you select (no system game detection).',
-    '吃鸡、王者、CODM 这类射击/MOBA/多数手游是 GPU 型——帧率吃 GPU，大核降点频率不伤帧（实测吃鸡：掉帧窗口 -91%，1% Low 从 60 提到 84）。原神等开放世界、重计算游戏是 CPU 型——帧率吃大核频率，降频会直接掉帧，选关闭。': 'Shooters/MOBA/most mobile games are GPU-bound — FPS depends on GPU, lowering big core frequency barely affects FPS. Open-world games like Genshin are CPU-bound — lowering frequency directly drops FPS, so disable it.',
-    '线程规则：先用 cpulimit.sh observe [包名] 只读观测，再写数据目录 smartsched.rules；没有规则不会扫描或修改线程。': 'Thread rules: first use cpulimit.sh observe [package] for read-only observation, then write rules to the data directory. Without rules, threads are not scanned or modified.',
-    '在「仅游戏」前台性能和日常系统调度之间自动切换。有适配档位时，日常可限制 CPU 最高频率；线程优化只使用你确认的规则，不会自动猜关键线程。': 'Automatically switches between foreground game performance and normal scheduling. Thread optimization only uses rules you have confirmed.',
-    '（触发温度各机型不同，和手感烫不烫没关系）。这里的思路是把大核的热降下来换屏幕不降档，不是继续加频率。按游戏类型点下面的预设就行。': '(Trigger temperatures vary by device and do not match how hot it feels.) The idea is to reduce big-core heat so the screen does not drop refresh rate, not to add more frequency. Use the presets below based on game type.',
-    '（随负载真实上升，保护才有效），阈值自动切到下面的 CPU 结温档。选「指定机身表面」时若本机没有该温区，仍会退回自动。': '(Protection is effective only when it rises with real load.) The threshold automatically switches to the CPU junction zone below. If the specified body zone is unavailable, it falls back to auto.',
-    '解除出厂施加的 CPU 频率上限（大核被压到硬件上限的 58%）。写入立即生效，无需重启。带有温度保护：超过阈值自动收回，降温后恢复。': 'Removes the factory CPU frequency limit (big cores capped at 58% of hardware max). Takes effect immediately, no reboot needed. Includes temperature protection: retracts above the threshold and restores when cooler.',
-    '进入游戏自动开始记录，切到后台超过 30 秒或退出游戏算一局结束（后台时间不计）。保留最近 50 局。': 'Recording starts automatically when a game is entered. Switching to the background for more than 30 seconds or exiting ends the session. Keeps the last 50 sessions.',
-    '超过阈值自动收回上限，降到阈值 −3°C 后恢复。调高会更热、更烫手。两个阈值各管一档，只按当前温区对应的那档生效。': 'Automatically retracts the limit above the threshold and restores it 3°C below. Raising it makes the device hotter. Each threshold controls one zone.',
-    '防止 OTA 覆盖 root': 'Prevent OTA from overwriting root',
-    'ColorOS 温控与云控': 'ColorOS Thermal & Cloud Control',
-    '性能与工具': 'Performance & Tools',
-    '云控拦截': 'Cloud Control Block',
-    '当前上限': 'Current limit',
-    '待命': 'Standby',
-    '未开启': 'Not enabled',
-    '保护温区': 'Protection zone',
-    '指定机身表面': 'Specify body surface',
-    '自动(推荐)': 'Auto (recommended)',
-    '收回阈值': 'Recovery threshold',
-    '机身/外壳': 'Body / shell',
-    '机身 / 外壳': 'Body / shell',
-    'CPU 结温': 'CPU junction',
-    '可用内存': 'Available memory',
-    '空闲': 'Free',
-    '进程数': 'Processes',
-    'zram 压缩占用': 'zram compressed',
-    '负载 / 活动进程': 'Load / active',
-    '一键清理后台': 'Clean background',
-    '刷新': 'Refresh',
-    '内存明细': 'Memory details',
-    'CPU 明细': 'CPU details',
-    '停止': 'Stop',
-    '开启': 'Enable',
-    '关闭': 'Disable',
-    '关闭并还原': 'Disable & Restore',
-    '应用': 'Apply',
-    '还原': 'Reset',
-    '读取中…': 'Reading…',
-    '处理中…': 'Processing…',
-    '尚未加载': 'Not loaded',
-    '未选择': 'Not selected',
-    '选择应用…': 'Select apps…',
-    '全局常开': 'Always on',
-    '仅游戏(推荐)': 'Games only (recommended)',
-    '指定应用': 'Specific apps',
-    '生效范围': 'Scope',
-    '温度保护': 'Temperature protection',
-    '智能调和': 'Smart balancing',
-    '游戏热预算': 'Game heat budget',
-    '恢复清空': 'Restore cleared',
-    '清空记录': 'Clear records',
-    '保守 50°': 'Conservative 50°',
-    '标准 55°(推荐)': 'Standard 55° (recommended)',
-    '激进 60°': 'Aggressive 60°',
-    '自动': 'Auto',
-    '关闭（CPU 型游戏）': 'Off (CPU-bound games)',
-    'GPU 型游戏（推荐）': 'GPU-bound games (recommended)',
-    '防掉帧变暗：关': 'Anti-stutter dimming: Off',
-    'GPU 过热保护：关': 'GPU overheat protection: Off',
-    '智能调和：关': 'Smart balancing: Off',
-    '日常降顶：自动': 'Daily limit: Auto',
-    '大核：满频': 'Big cores: Full',
-    '怎么选：': 'How to choose:',
-    '各管一档': 'each controls one zone'
-  },
-  ru: {
-    '大核稳健档=游戏时大核只用第二高档（如 3187MHz→2726MHz），帧率几乎不掉、发热明显降低；GPU 过热保护=GPU 到触发温度就降大核；防掉帧变暗=机身到触发温度就整体降频，赶在屏幕被降刷新率/变暗之前降温；GPU 过热动作=触发时大核落稳健档，或「整体降频」（大中小核全部回到出厂上限，降温最快、性能降得也多）；GPU 上限=只降不升、不与温控抢写。收益需逐机实测。': 'Стабильный режим больших ядер = во время игр используется вторая по высоте частота (напр. 3187→2726 МГц), почти без потери FPS, заметно меньше нагрева. Защита от перегрева GPU = снижает большие ядра при достижении порога. Анти-затемнение = снижает все частоты при достижении порога корпуса, до того как система снизит частоту обновления. Результаты зависят от устройства.',
-    '「仅游戏」：系统识别到的游戏，或你在下面勾选的应用，在前台时满频；切到后台 15 秒后收回，每个游戏可在「游戏记录」里单独设温度阈值。「指定应用」：只认勾选的应用（不启用系统游戏识别）。系统认不出游戏时，把它勾进指定应用即可在「仅游戏」模式下兜底。': 'Только игры: системно распознанные игры или выбранные вами приложения работают на полной частоте на переднем плане; снижается через 15 секунд в фоне. Каждой игре можно задать свой порог в Записях игр. Указанные приложения: только выбранные вами (без системного распознавания игр).',
-    '吃鸡、王者、CODM 这类射击/MOBA/多数手游是 GPU 型——帧率吃 GPU，大核降点频率不伤帧（实测吃鸡：掉帧窗口 -91%，1% Low 从 60 提到 84）。原神等开放世界、重计算游戏是 CPU 型——帧率吃大核频率，降频会直接掉帧，选关闭。': 'Шутеры/MOBA/большинство мобильных игр зависят от GPU — FPS зависит от GPU, снижение частоты больших ядер почти не влияет на кадры. Открытый мир вроде Genshin зависит от CPU — снижение частоты напрямую роняет FPS, поэтому отключайте.',
-    '线程规则：先用 cpulimit.sh observe [包名] 只读观测，再写数据目录 smartsched.rules；没有规则不会扫描或修改线程。': 'Правила потоков: сначала используйте cpulimit.sh observe [пакет] для наблюдения, затем запишите правила в каталог данных. Без правил потоки не сканируются и не изменяются.',
-    '在「仅游戏」前台性能和日常系统调度之间自动切换。有适配档位时，日常可限制 CPU 最高频率；线程优化只使用你确认的规则，不会自动猜关键线程。': 'Автоматически переключается между производительностью игры и обычным планированием. Оптимизация потоков использует только подтверждённые вами правила.',
-    '（触发温度各机型不同，和手感烫不烫没关系）。这里的思路是把大核的热降下来换屏幕不降档，不是继续加频率。按游戏类型点下面的预设就行。': '(Пороговые температуры различаются по устройствам и не совпадают с ощущением жара.) Идея в том, чтобы снизить нагрев больших ядер, чтобы экран не сбрасывал частоту обновления. Используйте пресеты ниже по типу игры.',
-    '（随负载真实上升，保护才有效），阈值自动切到下面的 CPU 结温档。选「指定机身表面」时若本机没有该温区，仍会退回自动。': '(Защита эффективна только когда растёт с реальной нагрузкой.) Порог автоматически переключается на температуру CPU. Если указанная зона корпуса недоступна, возвращается к авто.',
-    '解除出厂施加的 CPU 频率上限（大核被压到硬件上限的 58%）。写入立即生效，无需重启。带有温度保护：超过阈值自动收回，降温后恢复。': 'Снимает заводской лимит частоты CPU (большие ядра ограничены 58% от максимума). Вступает в силу сразу, без перезагрузки. Есть температурная защита: снижает лимит выше порога и восстанавливает при охлаждении.',
-    '进入游戏自动开始记录，切到后台超过 30 秒或退出游戏算一局结束（后台时间不计）。保留最近 50 局。': 'Запись начинается автоматически при входе в игру. Переключение в фон более чем на 30 секунд или выход завершает сессию. Хранит последние 50 сессий.',
-    '超过阈值自动收回上限，降到阈值 −3°C 后恢复。调高会更热、更烫手。两个阈值各管一档，只按当前温区对应的那档生效。': 'Автоматически снижает лимит выше порога и восстанавливает его на 3°C ниже. Повышение делает устройство горячее. Каждый порог отвечает за свою зону.',
-    '防止 OTA 覆盖 root': 'Предотвратить перезапись root через OTA',
-    'ColorOS 温控与云控': 'ColorOS Термоконтроль и облачное управление',
-    '性能与工具': 'Производительность и инструменты',
-    '云控拦截': 'Блокировка облачного управления',
-    '当前上限': 'Текущий лимит',
-    '待命': 'Ожидание',
-    '未开启': 'Не включено',
-    '保护温区': 'Зона защиты',
-    '指定机身表面': 'Указать поверхность корпуса',
-    '自动(推荐)': 'Авто (рекомендуется)',
-    '收回阈值': 'Порог возврата',
-    '机身/外壳': 'Корпус',
-    '机身 / 外壳': 'Корпус',
-    'CPU 结温': 'Температура CPU',
-    '可用内存': 'Доступная память',
-    '空闲': 'Свободно',
-    '进程数': 'Процессов',
-    'zram 压缩占用': 'zram сжатие',
-    '负载 / 活动进程': 'Нагрузка / активные',
-    '一键清理后台': 'Очистить фон',
-    '刷新': 'Обновить',
-    '内存明细': 'Детали памяти',
-    'CPU 明细': 'Детали CPU',
-    '停止': 'Остановить',
-    '开启': 'Включить',
-    '关闭': 'Выключить',
-    '关闭并还原': 'Выключить и восстановить',
-    '应用': 'Применить',
-    '还原': 'Сбросить',
-    '读取中…': 'Чтение…',
-    '处理中…': 'Обработка…',
-    '尚未加载': 'Не загружено',
-    '未选择': 'Не выбрано',
-    '选择应用…': 'Выбрать приложения…',
-    '全局常开': 'Всегда включено',
-    '仅游戏(推荐)': 'Только игры (рекомендуется)',
-    '指定应用': 'Указанные приложения',
-    '生效范围': 'Область действия',
-    '温度保护': 'Температурная защита',
-    '智能调和': 'Умное балансирование',
-    '游戏热预算': 'Тепловой бюджет игры',
-    '恢复清空': 'Восстановить очищенное',
-    '清空记录': 'Очистить записи',
-    '保守 50°': 'Консервативно 50°',
-    '标准 55°(推荐)': 'Стандарт 55° (рекомендуется)',
-    '激进 60°': 'Агрессивно 60°',
-    '自动': 'Авто',
-    '关闭（CPU 型游戏）': 'Выкл (игры на CPU)',
-    'GPU 型游戏（推荐）': 'Игры на GPU (рекомендуется)',
-    '防掉帧变暗：关': 'Анти-затемнение: Выкл',
-    'GPU 过热保护：关': 'Защита от перегрева GPU: Выкл',
-    '智能调和：关': 'Умное балансирование: Выкл',
-    '日常降顶：自动': 'Дневной лимит: Авто',
-    '大核：满频': 'Большие ядра: Полная',
-    '怎么选：': 'Как выбрать:',
-    '各管一档': 'каждый отвечает за свою зону'
-  }
+// Explicit presentation strings; never use these to parse shell output.
+Object.assign(I18N.zh, {"off":"关","copyRepo":"复制仓库地址","stopRecord":"停止记录","startRecord":"开启记录"});
+Object.assign(I18N.en, {"off":"Off","copyRepo":"Copy repository URL","stopRecord":"Stop recording","startRecord":"Start recording"});
+Object.assign(I18N.ru, {"off":"Выкл.","copyRepo":"Копировать адрес репозитория","stopRecord":"Остановить запись","startRecord":"Начать запись"});
+const UI_TEXT = {
+  "<span class=\"cmore\">查看 ›</span>": [
+    "<span class=\"cmore\">View ›</span>",
+    "<span class=\"cmore\">Открыть ›</span>"
+  ],
+  "<span class=\"ctitle\">关于我们</span>": [
+    "<span class=\"ctitle\">About</span>",
+    "<span class=\"ctitle\">О модуле</span>"
+  ],
+  "<div class=\"cdesc\">全部本地运行，数据不出设备。</div>": [
+    "<div class=\"cdesc\">Runs entirely locally; no data leaves the device.</div>",
+    "<div class=\"cdesc\">Всё работает локально, данные не покидают устройство.</div>"
+  ],
+  "<div class=\"meta\"><span>酷安@谋事在人成事在天</span><span>纯本地</span>": [
+    "<div class=\"meta\"><span>Coolapk @谋事在人成事在天</span><span>Local only</span>",
+    "<div class=\"meta\"><span>Coolapk @谋事在人成事在天</span><span>Только локально</span>"
+  ],
+  "<span id=\"aboutChangelog\" style=\"cursor:pointer;color:var(--accent);font-weight:600\">更新日志 ›</span>": [
+    "<span id=\"aboutChangelog\" style=\"cursor:pointer;color:var(--accent);font-weight:600\">Changelog ›</span>",
+    "<span id=\"aboutChangelog\" style=\"cursor:pointer;color:var(--accent);font-weight:600\">История изменений ›</span>"
+  ],
+  "<div><div class=\"ql\">QQ / 微信</div><div class=\"qv\">706412584</div></div>": [
+    "<div><div class=\"ql\">QQ / WeChat</div><div class=\"qv\">706412584</div></div>",
+    "<div><div class=\"ql\">QQ / WeChat</div><div class=\"qv\">706412584</div></div>"
+  ],
+  "<span class=\"qcopy\">复制</span>": [
+    "<span class=\"qcopy\">Copy</span>",
+    "<span class=\"qcopy\">Копировать</span>"
+  ],
+  "已复制 QQ：": [
+    "Copied QQ: ",
+    "QQ скопирован: "
+  ],
+  "复制失败，请手动记录：": [
+    "Copy failed. Write down: ",
+    "Не удалось скопировать. Запишите: "
+  ],
+  "已开启": [
+    "Enabled",
+    "Включено"
+  ],
+  "已开启 · 等待 Wi-Fi": [
+    "Enabled · waiting for Wi-Fi",
+    "Включено · ожидание Wi-Fi"
+  ],
+  "已用 ": [
+    "Elapsed: ",
+    "Прошло: "
+  ],
+  " 秒": [
+    " s",
+    " с"
+  ],
+  "生成失败或超时": [
+    "Generation failed or timed out",
+    "Ошибка или превышено время ожидания"
+  ],
+  "已生成": [
+    "Generated",
+    "Создано"
+  ],
+  "开启后，即使关闭开发者模式，模块也会保持 USB 调试打开（每 15 秒检查一次）。\n\n": [
+    "The module will keep USB debugging enabled even if Developer options are disabled (checked every 15 seconds).\n\n",
+    "Модуль будет поддерживать USB-отладку включённой даже при отключённых параметрах разработчика (проверка каждые 15 секунд).\n\n"
+  ],
+  "注意：开发者模式关着时，设置里看不到 USB 调试开关，「撤销 USB 调试授权」的入口也会隐藏。\n": [
+    "Note: when Developer options are off, the USB debugging switch and the revoke authorizations option are hidden.\n",
+    "Внимание: при отключённых параметрах разработчика переключатель USB-отладки и сброс разрешений скрыты.\n"
+  ],
+  "临时 root：重启后要等重新获取 root、模块启动后才会生效。\n\n确定开启吗？": [
+    "With temporary root, this takes effect only after root is regained and the module starts after reboot.\n\nEnable?",
+    "При временном root функция заработает после повторного получения root и запуска модуля после перезагрузки.\n\nВключить?"
+  ],
+  "开启后，只要手机连着 Wi-Fi，模块就保持无线调试打开（每 15 秒检查一次）。\n\n": [
+    "The module will keep wireless debugging enabled while connected to Wi-Fi (checked every 15 seconds).\n\n",
+    "Модуль будет поддерживать беспроводную отладку включённой при подключении к Wi-Fi (проверка каждые 15 секунд).\n\n"
+  ],
+  "· 同一局域网里的电脑可以连接，但第一次要在手机「开发者选项 → 无线调试 → 使用配对码配对」配对，没配对过的电脑连不上。\n": [
+    "· Computers on the same network can connect after pairing in Developer options → Wireless debugging → Pair with pairing code. Unpaired computers cannot connect.\n",
+    "· Компьютеры в той же сети могут подключаться после сопряжения в параметрах разработчика → Беспроводная отладка → Сопряжение по коду. Без сопряжения подключение невозможно.\n"
+  ],
+  "· 没连 Wi-Fi 时系统不允许打开，模块不会替你打开 Wi-Fi。\n": [
+    "· The system requires Wi-Fi; the module will not turn Wi-Fi on for you.\n",
+    "· Система требует Wi-Fi; модуль не включает Wi-Fi самостоятельно.\n"
+  ],
+  "· 每次打开端口都会变，这里会显示当前的 IP:端口。\n": [
+    "· The port changes each time; the current IP:port is shown here.\n",
+    "· Порт меняется при каждом включении; здесь отображается текущий IP:порт.\n"
+  ],
+  "· 公共 Wi-Fi 下不建议开。\n\n确定开启吗？": [
+    "· Not recommended on public Wi-Fi.\n\nEnable?",
+    "· Не рекомендуется в публичных сетях Wi-Fi.\n\nВключить?"
+  ],
+  "已撤销（启用 ": [
+    "Reverted (enabled ",
+    "Отменено (включено "
+  ],
+  "<div class=\"desc\">已保存到 <b>": [
+    "<div class=\"desc\">Saved to <b>",
+    "<div class=\"desc\">Сохранено в <b>"
+  ],
+  " 行，": [
+    " lines, ",
+    " строк, "
+  ],
+  "只含设备型号、系统版本、模块配置和日志，不含账号、手机号、IMEI、应用列表。</div>": [
+    "Contains only device model, OS version, module configuration and logs; no accounts, phone numbers, IMEI or app lists.</div>",
+    "Только модель устройства, версия ОС, конфигурация модуля и журналы; без аккаунтов, номеров телефонов, IMEI и списка приложений.</div>"
+  ],
+  "<button class=\"primary\" id=\"diagOpen\" style=\"padding:9px 12px\">在文件管理中打开</button>": [
+    "<button class=\"primary\" id=\"diagOpen\" style=\"padding:9px 12px\">Open in file manager</button>",
+    "<button class=\"primary\" id=\"diagOpen\" style=\"padding:9px 12px\">Открыть в файловом менеджере</button>"
+  ],
+  "<button id=\"diagCopy\" style=\"padding:9px 12px\">复制报告</button>": [
+    "<button id=\"diagCopy\" style=\"padding:9px 12px\">Copy report</button>",
+    "<button id=\"diagCopy\" style=\"padding:9px 12px\">Копировать отчёт</button>"
+  ],
+  "<button id=\"diagIssue\" style=\"padding:9px 12px\">去 Gitee 反馈</button>": [
+    "<button id=\"diagIssue\" style=\"padding:9px 12px\">Report on Gitee</button>",
+    "<button id=\"diagIssue\" style=\"padding:9px 12px\">Сообщить на Gitee</button>"
+  ],
+  "<div class=\"desc\">发给作者（QQ 706412584）：点「在文件管理中打开」，在「下载」里长按 <b>": [
+    "<div class=\"desc\">To send to the author (QQ 706412584), open the file manager and long-press in Downloads: <b>",
+    "<div class=\"desc\">Чтобы отправить автору (QQ 706412584), откройте файловый менеджер и удерживайте файл в «Загрузках»: <b>"
+  ],
+  "选「发送」→ QQ 或微信。也可以「复制报告」，直接粘贴进聊天框。</div>": [
+    "Choose Share → QQ or WeChat. You can also copy the report and paste it into a chat.</div>",
+    "Выберите «Поделиться» → QQ или WeChat. Можно также скопировать отчёт и вставить в чат.</div>"
+  ],
+  "已复制报告（": [
+    "Report copied (",
+    "Отчёт скопирован ("
+  ],
+  "复制失败：请用「在文件管理中打开」发送文件": [
+    "Copy failed: open the file manager to share the file.",
+    "Не удалось скопировать: откройте файловый менеджер и отправьте файл."
+  ],
+  "（文件名已复制，可搜索）": [
+    " (filename copied for search)",
+    " (имя файла скопировано)"
+  ],
+  "（地址也已复制）": [
+    " (URL also copied)",
+    " (адрес также скопирован)"
+  ],
+  "<div class=\"empty\">读取中…</div>": [
+    "<div class=\"empty\">Reading…</div>",
+    "<div class=\"empty\">Чтение…</div>"
+  ],
+  "<div class=\"empty\">暂无更新日志</div>": [
+    "<div class=\"empty\">No changelog available</div>",
+    "<div class=\"empty\">История изменений отсутствует</div>"
+  ],
+  "<span class=\"tri\">▼</span> 展开全部</div>": [
+    "<span class=\"tri\">▼</span> Expand all</div>",
+    "<span class=\"tri\">▼</span> Развернуть</div>"
+  ],
+  "<span class=\"tri\">▼</span> 展开全部": [
+    "<span class=\"tri\">▼</span> Expand all",
+    "<span class=\"tri\">▼</span> Развернуть"
+  ],
+  "<span class=\"tri\">▲</span> 收起": [
+    "<span class=\"tri\">▲</span> Collapse",
+    "<span class=\"tri\">▲</span> Свернуть"
+  ],
+  "被压制": [
+    "Capped",
+    "Ограничено"
+  ],
+  "满频": [
+    "Full frequency",
+    "Полная частота"
+  ],
+  "待命": [
+    "Standby",
+    "Ожидание"
+  ],
+  "可用 ": [
+    "Available ",
+    "Доступно "
+  ],
+  "记录中…": [
+    "Recording…",
+    "Запись…"
+  ],
+  " 局": [
+    " sessions",
+    " сессий"
+  ],
+  "正在读取应用列表…": [
+    "Loading apps…",
+    "Загрузка приложений…"
+  ],
+  "<div class=\"mini\" style=\"border:none\">勾选需要满频的应用（可多选）。「指定应用」模式只认勾选的应用；「仅游戏」模式下它作兜底——系统认不出游戏时，勾选的应用在前台也会满频。</div>": [
+    "<div class=\"mini\" style=\"border:none\">Select apps that need full frequency. Specific apps mode uses only these apps; Games only mode also uses them as a fallback when a game is not recognized.</div>",
+    "<div class=\"mini\" style=\"border:none\">Выберите приложения, которым нужна полная частота. В режиме выбранных приложений учитываются только они; в режиме игр они также используются, если система не распознаёт игру.</div>"
+  ],
+  "<div class=\"empty\">没有匹配的应用</div>": [
+    "<div class=\"empty\">No matching apps</div>",
+    "<div class=\"empty\">Нет подходящих приложений</div>"
+  ],
+  "<button class=\"primary\" id=\"appPickSave\" style=\"padding:9px 12px\">保存选择</button>": [
+    "<button class=\"primary\" id=\"appPickSave\" style=\"padding:9px 12px\">Save selection</button>",
+    "<button class=\"primary\" id=\"appPickSave\" style=\"padding:9px 12px\">Сохранить выбор</button>"
+  ],
+  "<span style=\"align-self:center\" id=\"appPickCount\">已选 ": [
+    "<span style=\"align-self:center\" id=\"appPickCount\">Selected: ",
+    "<span style=\"align-self:center\" id=\"appPickCount\">Выбрано: "
+  ],
+  " 个": [
+    " apps",
+    " шт."
+  ],
+  " 项": [
+    " items",
+    " элементов"
+  ],
+  "写入清单失败": [
+    "Failed to write the blocklist",
+    "Не удалось записать список блокировки"
+  ],
+  "更新 ": [
+    "Updating ",
+    "Обновление: "
+  ],
+  " 个应用…": [
+    " apps…",
+    " приложений…"
+  ],
+  "已应用（更新 ": [
+    "Applied (updated ",
+    "Применено (обновлено "
+  ],
+  "zram 占用偏高（": [
+    "High zram usage (",
+    "Высокая загрузка zram ("
+  ],
+  "MB），说明后台被换出得较多，可清理一次。": [
+    " MB); many background pages have been swapped out. Consider cleaning.",
+    " МБ); много фоновых страниц вытеснено. Можно выполнить очистку."
+  ],
+  "<div class=\"empty\">暂无数据</div>": [
+    "<div class=\"empty\">No data</div>",
+    "<div class=\"empty\">Нет данных</div>"
+  ],
+  "近 1 秒采样": [
+    "Sampled over the last second",
+    "Замер за последнюю секунду"
+  ],
+  "系统/前台进程，不建议停止": [
+    "System/foreground process; stopping is not recommended",
+    "Системный или активный процесс; останавливать не рекомендуется"
+  ],
+  "？\n\n系统随后可能自动重新拉起它——这是正常行为。": [
+    "?\n\nThe system may restart it automatically; this is normal.",
+    "?\n\nСистема может автоматически перезапустить его — это нормально."
+  ],
+  "已停止 ": [
+    "Stopped ",
+    "Остановлен: "
+  ],
+  "）· 系统后台管理不到": [
+    ") · outside system background management",
+    ") · вне системного управления фоном"
+  ],
+  " · 脚本进程</div>": [
+    " · script process</div>",
+    " · процесс скрипта</div>"
+  ],
+  "已限制": [
+    "Limited",
+    "Ограничено"
+  ],
+  "以后这个脚本每次启动都会自动限制？\n\n": [
+    "Automatically limit this script every time it starts?\n\n",
+    "Автоматически ограничивать этот скрипт при каждом запуске?\n\n"
+  ],
+  "\n\n方式：只跑小核 + 最低 CPU 优先级，不会杀进程。": [
+    "\n\nMethod: little cores only and lowest CPU priority. The process is not killed.",
+    "\n\nСпособ: только малые ядра и минимальный приоритет CPU. Процесс не завершается."
+  ],
+  "已自动限制：": [
+    "Automatic limit set: ",
+    "Автоограничение: "
+  ],
+  "已保存规则": [
+    "Rule saved",
+    "Правило сохранено"
+  ],
+  "停止脚本进程 PID ": [
+    "Stop script process PID ",
+    "Остановить процесс скрипта PID "
+  ],
+  "<div class=\"ps\">启动时自动限制</div>": [
+    "<div class=\"ps\">Limit automatically on startup</div>",
+    "<div class=\"ps\">Автоограничение при запуске</div>"
+  ],
+  "删除这条自动限制规则？\n\n": [
+    "Delete this automatic limit rule?\n\n",
+    "Удалить правило автоограничения?\n\n"
+  ],
+  "\n\n删除后会恢复这条规则已限制的进程，此后启动的进程不再受限。": [
+    "\n\nProcesses limited by this rule will be restored. Future starts will no longer be limited.",
+    "\n\nОграничения уже запущенных процессов будут сняты. Новые запуски больше не будут ограничиваться."
+  ],
+  "回收缓存进程…": [
+    "Reclaiming cached processes…",
+    "Освобождение кэшированных процессов…"
+  ],
+  "刷新数据…": [
+    "Refreshing data…",
+    "Обновление данных…"
+  ],
+  "已清理后台": [
+    "Background cleaned",
+    "Фон очищен"
+  ],
+  "开": [
+    "On",
+    "Вкл."
+  ],
+  "关": [
+    "Off",
+    "Выкл."
+  ],
+  "待保存": [
+    "Unsaved",
+    "Не сохранено"
+  ],
+  "大核：": [
+    "Big cores: ",
+    "Большие ядра: "
+  ],
+  "稳健档": [
+    "Balanced",
+    "Сбалансировано"
+  ],
+  "整体降频": [
+    "Reduce all frequencies",
+    "Снизить все частоты"
+  ],
+  "实验 · 待应用": [
+    "Experimental · pending",
+    "Эксперимент · ожидает применения"
+  ],
+  "实验 · 待保存": [
+    "Experimental · unsaved",
+    "Эксперимент · не сохранено"
+  ],
+  "实验 · 已开启": [
+    "Experimental · enabled",
+    "Эксперимент · включено"
+  ],
+  "实验 · 全关": [
+    "Experimental · off",
+    "Эксперимент · выключено"
+  ],
+  "指定机身": [
+    "Specific skin zone",
+    "Заданная зона корпуса"
+  ],
+  "簇": [
+    "Cluster ",
+    "Кластер "
+  ],
+  "% · 实频 ": [
+    "% · actual frequency ",
+    "% · фактическая частота "
+  ],
+  "保护温区 ": [
+    "Protection zone: ",
+    "Зона защиты: "
+  ],
+  "（CPU 结温）": [
+    " (CPU junction)",
+    " (температура кристалла CPU)"
+  ],
+  "温度达到阈值，性能/日常/线程改动均已撤销": [
+    "Temperature threshold reached; performance, daily and thread changes reverted.",
+    "Достигнут температурный порог; изменения производительности, повседневного режима и потоков отменены."
+  ],
+  "读不到可信温度，禁止解除频率限制": [
+    "Reliable temperature unavailable; frequency limits cannot be removed.",
+    "Достоверная температура недоступна; снятие ограничений частоты запрещено."
+  ],
+  "机身温度接近屏幕降档线（降刷新率/变暗），已整体降频加速降温": [
+    "Skin temperature is near the display throttling threshold; all frequencies reduced to cool down.",
+    "Температура корпуса близка к порогу снижения яркости/частоты экрана; частоты снижены для охлаждения."
+  ],
+  "GPU 温度过热，大核已降频；降温后自动恢复": [
+    "GPU overheating; big-core frequency reduced until it cools down.",
+    "Перегрев GPU; частота больших ядер снижена до охлаждения."
+  ],
+  "检测到外部服务改写，不再反复抢写": [
+    "External service override detected; no repeated write attempts.",
+    "Обнаружено вмешательство внешней службы; повторные попытки записи прекращены."
+  ],
+  "非游戏状态，正在限制 CPU 最高频率": [
+    "Outside games; limiting maximum CPU frequency.",
+    "Вне игры; ограничивается максимальная частота CPU."
+  ],
+  "频率设置未能生效，保持系统调度并自动重试": [
+    "Frequency settings not applied; retaining system scheduling and retrying automatically.",
+    "Настройки частоты не применились; используется системное планирование с автоповтором."
+  ],
+  "已解除钉频": [
+    "Frequency pinning removed",
+    "Фиксация частоты снята"
+  ],
+  "已满频": [
+    "Full frequency",
+    "Полная частота"
+  ],
+  "日常系统调度": [
+    "Normal system scheduling",
+    "Обычное системное планирование"
+  ],
+  "待命（条件未满足）": [
+    "Standby (conditions not met)",
+    "Ожидание (условия не выполнены)"
+  ],
+  "线程优化已生效": [
+    "Thread optimization active",
+    "Оптимизация потоков активна"
+  ],
+  "出厂大核上限 ": [
+    "Factory big-core limit: ",
+    "Заводской лимит больших ядер: "
+  ],
+  "最大簇 ": [
+    "Largest cluster: ",
+    "Старший кластер: "
+  ],
+  "前台游戏：": [
+    "Foreground game: ",
+    "Активная игра: "
+  ],
+  "无": [
+    "None",
+    "Нет"
+  ],
+  "游戏场景限频：": [
+    "Game frequency limit: ",
+    "Лимит частоты в игре: "
+  ],
+  "已解除": [
+    "Removed",
+    "Снят"
+  ],
+  "系统控制": [
+    "System controlled",
+    "Управляется системой"
+  ],
+  "中/大核未满：": [
+    "Mid/big cores capped: ",
+    "Средние/большие ядра ограничены: "
+  ],
+  "$1 组 $2": [
+    "Cluster $1: $2",
+    "Кластер $1: $2"
+  ],
+  "°C · 上限 ": [
+    "°C · limit ",
+    "°C · лимит "
+  ],
+  "MHz · 热档 ": [
+    "MHz · thermal level ",
+    "МГц · термоступень "
+  ],
+  "（厂商温控已压低）": [
+    " (OEM thermal throttling)",
+    " (ограничение заводским термоконтролем)"
+  ],
+  "仅游戏": [
+    "Games only",
+    "Только игры"
+  ],
+  "（含 ": [
+    " (including ",
+    " (включая "
+  ],
+  "指定应用 ": [
+    "Specific apps: ",
+    "Выбранные приложения: "
+  ],
+  "全局": [
+    "Global",
+    "Глобально"
+  ],
+  "配置已保存，但节点未完全生效：": [
+    "Settings saved, but some nodes did not apply: ",
+    "Настройки сохранены, но не все параметры применились: "
+  ],
+  "已保存，等待守护应用": [
+    "Saved; waiting for daemon",
+    "Сохранено; ожидание применения службой"
+  ],
+  "已应用（": [
+    "Applied (",
+    "Применено ("
+  ],
+  "配置已保存，实际状态请查看面板": [
+    "Settings saved; check the panel for actual status.",
+    "Настройки сохранены; фактическое состояние указано в панели."
+  ],
+  "已保存，待应用": [
+    "Saved, pending",
+    "Сохранено, ожидает применения"
+  ],
+  "配置已应用": [
+    "Settings applied",
+    "Настройки применены"
+  ],
+  "机身/外壳 ": [
+    "Skin/body: ",
+    "Корпус: "
+  ],
+  "（建议 ": [
+    " (recommended ",
+    " (рекомендуется "
+  ],
+  "CPU 结温 ": [
+    "CPU junction: ",
+    "Температура кристалла CPU: "
+  ],
+  "阈值高于出厂建议：\n  ": [
+    "Threshold above factory recommendation:\n  ",
+    "Порог выше заводской рекомендации:\n  "
+  ],
+  "\n\n放宽温控可能导致设备更热、功耗更高，长时间高负载有风险。\n\n确定吗？": [
+    "\n\nRelaxing thermal limits may increase heat and power use. Sustained high load carries risks.\n\nContinue?",
+    "\n\nОслабление термоконтроля повышает нагрев и энергопотребление. Длительная высокая нагрузка сопряжена с риском.\n\nПродолжить?"
+  ],
+  "请先「选择应用」": [
+    "Select apps first.",
+    "Сначала выберите приложения."
+  ],
+  "恢复失败": [
+    "Restore failed",
+    "Ошибка восстановления"
+  ],
+  "已停止，但恢复仍需重试：": [
+    "Stopped, but restoration needs retrying: ",
+    "Остановлено, но восстановление требует повтора: "
+  ],
+  "部分资源恢复失败，请查看状态": [
+    "Some resources could not be restored; check status.",
+    "Не все ресурсы восстановлены; проверьте состояние."
+  ],
+  "已还原模块持有的资源": [
+    "Resources held by the module restored.",
+    "Ресурсы модуля восстановлены."
+  ],
+  "温度/传感器异常": [
+    "Temperature/sensor fault",
+    "Ошибка температуры/датчика"
+  ],
+  "写入或冲突": [
+    "Write failure or conflict",
+    "Ошибка записи или конфликт"
+  ],
+  "充电": [
+    "Charging",
+    "Зарядка"
+  ],
+  "无帧率": [
+    "No FPS data",
+    "Нет данных FPS"
+  ],
+  "旧口径/混合来源": [
+    "Legacy/mixed source",
+    "Старый формат/смешанный источник"
+  ],
+  "控制器已失效": [
+    "Controller inactive",
+    "Контроллер не действует"
+  ],
+  "（A/B 需谨慎）": [
+    " (interpret A/B cautiously)",
+    " (сравнение A/B требует осторожности)"
+  ],
+  " 小时 ": [
+    " h ",
+    " ч "
+  ],
+  " 分": [
+    " min",
+    " мин"
+  ],
+  " 分 ": [
+    " min ",
+    " мин "
+  ],
+  "共 ": [
+    "Total: ",
+    "Всего: "
+  ],
+  "已开始 ": [
+    "Started ",
+    "Началось "
+  ],
+  "<div class=\"empty\">还没有记录，玩一局（超过 30 秒）再来看</div>": [
+    "<div class=\"empty\">No records yet. Play a session longer than 30 seconds.</div>",
+    "<div class=\"empty\">Записей пока нет. Сыграйте сессию дольше 30 секунд.</div>"
+  ],
+  "对局 ": [
+    "Match ",
+    "Матч "
+  ],
+  "整局": [
+    "Full session",
+    "Вся сессия"
+  ],
+  "（不计入）": [
+    " (excluded)",
+    " (не учитывается)"
+  ],
+  "旧版记录：含加载/结算等静止画面，帧率偏低": [
+    "Legacy record: includes static loading/results screens, lowering FPS.",
+    "Старая запись: включает статичные экраны загрузки и результатов, FPS занижен."
+  ],
+  "画面静止 ": [
+    "Static screen: ",
+    "Статичный экран: "
+  ],
+  "掉电 ": [
+    "Battery used: ",
+    "Расход заряда: "
+  ],
+  "充入 ": [
+    "Battery gained: ",
+    "Заряжено: "
+  ],
+  "（期间连着充电）": [
+    " (charging during session)",
+    " (во время сессии шла зарядка)"
+  ],
+  "无卡顿（全程 ≥ ": [
+    "No stutter (always ≥ ",
+    "Без просадок (всё время ≥ "
+  ],
+  "卡顿 ": [
+    "Stutter: ",
+    "Просадки: "
+  ],
+  "（占 ": [
+    " (share: ",
+    " (доля: "
+  ],
+  " 平均帧率</span></div>": [
+    " average FPS</span></div>",
+    " средний FPS</span></div>"
+  ],
+  "</b><span>最低</span></div>": [
+    "</b><span>Min</span></div>",
+    "</b><span>Мин.</span></div>"
+  ],
+  "</b><span>最高</span></div>": [
+    "</b><span>Max</span></div>",
+    "</b><span>Макс.</span></div>"
+  ],
+  "<div><div class=\"k\">大核 均 / 峰</div><div class=\"v\">": [
+    "<div><div class=\"k\">Big cores avg / peak</div><div class=\"v\">",
+    "<div><div class=\"k\">Большие ядра ср. / пик</div><div class=\"v\">"
+  ],
+  "<div><div class=\"k\">GPU 均 / 峰</div><div class=\"v\">": [
+    "<div><div class=\"k\">GPU avg / peak</div><div class=\"v\">",
+    "<div><div class=\"k\">GPU ср. / пик</div><div class=\"v\">"
+  ],
+  "<div><div class=\"k\">中核 均</div><div class=\"v\">": [
+    "<div><div class=\"k\">Mid cores avg</div><div class=\"v\">",
+    "<div><div class=\"k\">Средние ядра ср.</div><div class=\"v\">"
+  ],
+  "日常策略 ": [
+    "Daily policy: ",
+    "Повседневная политика: "
+  ],
+  "%（温度高时主动降频，防掉帧变暗）": [
+    "% (active thermal downclocking to prevent stutter/dimming)",
+    "% (снижение частот при нагреве против просадок/затемнения)"
+  ],
+  "（触及温控阈值）": [
+    " (thermal threshold reached)",
+    " (достигнут температурный порог)"
+  ],
+  "<button class=\"sbtn\" data-act=\"curve\">曲线</button>": [
+    "<button class=\"sbtn\" data-act=\"curve\">Chart</button>",
+    "<button class=\"sbtn\" data-act=\"curve\">График</button>"
+  ],
+  "<button class=\"sbtn\" data-act=\"temp\">温度阈值：": [
+    "<button class=\"sbtn\" data-act=\"temp\">Temperature threshold: ",
+    "<button class=\"sbtn\" data-act=\"temp\">Температурный порог: "
+  ],
+  "<div class=\"desc\">数据点太少，玩久一点再看</div>": [
+    "<div class=\"desc\">Too few data points; play longer.</div>",
+    "<div class=\"desc\">Недостаточно данных; сыграйте подольше.</div>"
+  ],
+  "<span><b style=\"color:var(--accent)\">━</b> 帧率（0~": [
+    "<span><b style=\"color:var(--accent)\">━</b> FPS (0–",
+    "<span><b style=\"color:var(--accent)\">━</b> FPS (0–"
+  ],
+  "<span><b style=\"color:var(--warn)\">┅</b> 机身 ": [
+    "<span><b style=\"color:var(--warn)\">┅</b> Skin ",
+    "<span><b style=\"color:var(--warn)\">┅</b> Корпус "
+  ],
+  "<span>约 ": [
+    "<span>Approx. ",
+    "<span>Около "
+  ],
+  " 分钟</span></div>": [
+    " min</span></div>",
+    " мин</span></div>"
+  ],
+  "<div class=\"desc\" style=\"margin-top:6px\">读取中…</div>": [
+    "<div class=\"desc\" style=\"margin-top:6px\">Reading…</div>",
+    "<div class=\"desc\" style=\"margin-top:6px\">Чтение…</div>"
+  ],
+  "<div class=\"desc\">没有曲线数据</div>": [
+    "<div class=\"desc\">No chart data</div>",
+    "<div class=\"desc\">Нет данных графика</div>"
+  ],
+  " 的温度阈值\n": [
+    " temperature threshold\n",
+    " — температурный порог\n"
+  ],
+  "当前保护温区是": [
+    "Current protection zone: ",
+    "Текущая зона защиты: "
+  ],
+  "CPU 结温": [
+    "CPU junction",
+    "Температура CPU"
+  ],
+  "机身/外壳": [
+    "Body / shell",
+    "Корпус"
+  ],
+  "，全局阈值 ": [
+    "; global threshold: ",
+    "; глобальный порог: "
+  ],
+  "填绝对值（": [
+    "Enter an absolute value (",
+    "Введите абсолютное значение ("
+  ],
+  "°C），留空 = 跟随全局": [
+    "°C); leave blank to follow global",
+    "°C); пустое поле — глобальный порог"
+  ],
+  "正在恢复为全局阈值…": [
+    "Restoring global threshold…",
+    "Восстановление глобального порога…"
+  ],
+  "请输入 ": [
+    "Enter a number between ",
+    "Введите число от "
+  ],
+  " 之间的数字": [
+    " ",
+    " "
+  ],
+  "阈值 ": [
+    "Threshold ",
+    "Порог "
+  ],
+  "°C 高于全局 ": [
+    "°C exceeds global ",
+    "°C выше глобального "
+  ],
+  "°C。\n放宽温控会更热、更耗电，长时间高负载有风险。\n\n确定吗？": [
+    "°C.\nRelaxing thermal limits increases heat and power use; sustained high load carries risks.\n\nContinue?",
+    "°C.\nОслабление термоконтроля повышает нагрев и энергопотребление; длительная высокая нагрузка сопряжена с риском.\n\nПродолжить?"
+  ],
+  "正在保存…": [
+    "Saving…",
+    "Сохранение…"
+  ],
+  "<div style=\"font-weight:600;color:var(--fg);margin-bottom:6px\">云控残留清理</div>": [
+    "<div style=\"font-weight:600;color:var(--fg);margin-bottom:6px\">Cloud policy cleanup</div>",
+    "<div style=\"font-weight:600;color:var(--fg);margin-bottom:6px\">Очистка остатков облачных политик</div>"
+  ],
+  "<div style=\"margin-bottom:8px\">清理云控在本地留下的旧策略文件。<b>清理前会自动备份</b>，可一键回滚；不碰账号/支付/游戏联运。</div>": [
+    "<div style=\"margin-bottom:8px\">Remove stale local cloud policy files. <b>Automatically backed up before cleanup</b>; rollback is available. Accounts, payments and game services are untouched.</div>",
+    "<div style=\"margin-bottom:8px\">Удаление старых локальных файлов облачных политик. <b>Перед очисткой создаётся резервная копия</b>; доступен откат. Аккаунты, платежи и игровые сервисы не затрагиваются.</div>"
+  ],
+  "<div id=\"cleanList\"><div class=\"empty\">点「重新读取」以查看残留</div></div>": [
+    "<div id=\"cleanList\"><div class=\"empty\">Tap Reload to view remaining files.</div></div>",
+    "<div id=\"cleanList\"><div class=\"empty\">Нажмите «Перечитать» для просмотра остатков.</div></div>"
+  ],
+  "<button class=\"primary\" id=\"cleanRun\" style=\"padding:8px 12px\">备份并清理</button>": [
+    "<button class=\"primary\" id=\"cleanRun\" style=\"padding:8px 12px\">Back up and clean</button>",
+    "<button class=\"primary\" id=\"cleanRun\" style=\"padding:8px 12px\">Резервное копирование и очистка</button>"
+  ],
+  "<button id=\"cleanRestore\" style=\"padding:8px 12px\">回滚最近一次</button>": [
+    "<button id=\"cleanRestore\" style=\"padding:8px 12px\">Roll back latest cleanup</button>",
+    "<button id=\"cleanRestore\" style=\"padding:8px 12px\">Отменить последнюю очистку</button>"
+  ],
+  "<button id=\"cleanRefresh\" style=\"padding:8px 12px\">重新读取</button></div>": [
+    "<button id=\"cleanRefresh\" style=\"padding:8px 12px\">Reload</button></div>",
+    "<button id=\"cleanRefresh\" style=\"padding:8px 12px\">Перечитать</button></div>"
+  ],
+  "（共 ": [
+    " (total: ",
+    " (всего: "
+  ],
+  " 个）": [
+    " items)",
+    " шт.)"
+  ],
+  "<div class=\"empty\">没有残留，无需清理。</div>": [
+    "<div class=\"empty\">No remaining files; cleanup not needed.</div>",
+    "<div class=\"empty\">Остатков нет; очистка не требуется.</div>"
+  ],
+  "正在备份并清理云控残留…": [
+    "Backing up and cleaning cloud policy files…",
+    "Резервное копирование и очистка облачных политик…"
+  ],
+  "备份 → 校验 → 停止宿主 → 删除": [
+    "Backup → verify → stop host → delete",
+    "Копирование → проверка → остановка службы → удаление"
+  ],
+  "已清理 ": [
+    "Cleaned ",
+    "Очищено: "
+  ],
+  "（失败 ": [
+    " (failed: ",
+    " (ошибок: "
+  ],
+  "清理未完成（详见日志）": [
+    "Cleanup incomplete (see logs)",
+    "Очистка не завершена (см. журнал)"
+  ],
+  "正在回滚云控残留…": [
+    "Rolling back cloud policy cleanup…",
+    "Откат очистки облачных политик…"
+  ],
+  "校验快照 → 停止宿主 → 还原": [
+    "Verify snapshot → stop host → restore",
+    "Проверка копии → остановка службы → восстановление"
+  ],
+  "已还原 ": [
+    "Restored ",
+    "Восстановлено: "
+  ],
+  "回滚未完成（详见日志）": [
+    "Rollback incomplete (see logs)",
+    "Откат не завершён (см. журнал)"
+  ],
+  "<div class=\"loading\">读取失败：": [
+    "<div class=\"loading\">Read failed: ",
+    "<div class=\"loading\">Ошибка чтения: "
+  ],
+  "GPU 型游戏预设已选（保存并开启后生效）": [
+    "GPU-bound game preset selected (takes effect after saving and enabling).",
+    "Профиль для игр с нагрузкой на GPU выбран (вступит в силу после сохранения и включения)."
+  ],
+  "正在关闭游戏记录…": [
+    "Stopping game recording…",
+    "Остановка записи игр…"
+  ],
+  "正在开启游戏记录…": [
+    "Starting game recording…",
+    "Запуск записи игр…"
+  ],
+  "正在清空…": [
+    "Clearing…",
+    "Очистка…"
+  ],
+  "正在恢复…": [
+    "Restoring…",
+    "Восстановление…"
+  ],
+  "ColorOS 温控与云控": [
+    "ColorOS Thermal & Cloud Control",
+    "ColorOS Термоконтроль и облачное управление"
+  ],
+  "中文": [
+    "中文",
+    "中文"
+  ],
+  "读取中…": [
+    "Reading…",
+    "Чтение…"
+  ],
+  "性能与工具": [
+    "Performance & Tools",
+    "Производительность и инструменты"
+  ],
+  "云控拦截": [
+    "Cloud Control Block",
+    "Блокировка облачного управления"
+  ],
+  "防止 OTA 覆盖 root": [
+    "Prevent OTA from overwriting root",
+    "Предотвратить перезапись root через OTA"
+  ],
+  "正在读取包状态…": [
+    "Reading package status…",
+    "Чтение состояния пакетов…"
+  ],
+  "解除出厂施加的 CPU 频率上限（大核被压到硬件上限的 58%）。写入立即生效，无需重启。\n      带有": [
+    "Removes the factory CPU frequency limit (big cores capped at 58% of hardware maximum). Takes effect immediately, without reboot. Includes ",
+    "Снимает заводской лимит частоты CPU (большие ядра ограничены 58% аппаратного максимума). Действует сразу, без перезагрузки. Предусмотрена "
+  ],
+  "温度保护": [
+    "thermal protection",
+    "температурная защита"
+  ],
+  "：超过阈值自动收回，降温后恢复。": [
+    ": automatically restores the limit above the threshold and removes it again after cooling.",
+    ": при превышении порога лимит автоматически возвращается, после охлаждения снова снимается."
+  ],
+  "当前上限": [
+    "Current limit",
+    "Текущий лимит"
+  ],
+  "机身 / 外壳": [
+    "Body / Shell",
+    "Корпус / Оболочка"
+  ],
+  "保护温区": [
+    "Protection zone",
+    "Зона защиты"
+  ],
+  "自动": [
+    "Auto",
+    "Авто"
+  ],
+  "自动挑选本机可用的温区：优先机身表面；没有就用": [
+    "Selects an available thermal zone automatically: prioritizes the skin sensor, otherwise uses ",
+    "Автоматически выбирает доступную термозону: сначала датчик корпуса, иначе "
+  ],
+  "（随负载真实上升，保护才有效），阈值自动切到下面的 CPU 结温档。选「指定机身表面」时若本机没有该温区，仍会退回自动。": [
+    "(Protection is effective only when it rises with real load.) Threshold automatically switches to the CPU junction zone. Falls back to auto if the specified body zone is unavailable.",
+    "(Защита эффективна только когда растёт с реальной нагрузкой.) Порог автоматически переключается на температуру CPU. Если зона корпуса недоступна, возвращается к авто."
+  ],
+  "自动(推荐)": [
+    "Auto (recommended)",
+    "Авто (рекомендуется)"
+  ],
+  "指定机身表面": [
+    "Specified body surface",
+    "Указанная поверхность корпуса"
+  ],
+  "收回阈值": [
+    "Retract threshold",
+    "Порог отката"
+  ],
+  "超过阈值自动收回上限，降到阈值 −3°C 后恢复。调高会更热、更烫手。两个阈值": [
+    "Restores the frequency cap above the threshold and removes it again 3°C below it. Raising the threshold increases heat. The two thresholds ",
+    "Возвращает ограничение частоты при превышении порога и снова снимает его на 3°C ниже. Повышение порога увеличивает нагрев. Два порога "
+  ],
+  "各管一档": [
+    "control separate zones",
+    "относятся к разным зонам"
+  ],
+  "，只按当前温区对应的那档生效。": [
+    "; only the threshold for the active zone applies.",
+    "; действует только порог текущей зоны."
+  ],
+  "保守 50°": [
+    "Conservative 50°",
+    "Консервативный 50°"
+  ],
+  "标准 55°(推荐)": [
+    "Standard 55° (recommended)",
+    "Стандартный 55° (рекомендуется)"
+  ],
+  "激进 60°": [
+    "Aggressive 60°",
+    "Агрессивный 60°"
+  ],
+  "生效范围": [
+    "Scope",
+    "Область действия"
+  ],
+  "全局常开": [
+    "Always on",
+    "Всегда включено"
+  ],
+  "仅游戏(推荐)": [
+    "Games only (recommended)",
+    "Только игры (рекомендуется)"
+  ],
+  "指定应用": [
+    "Specified apps",
+    "Указанные приложения"
+  ],
+  "「仅游戏」：系统识别到的游戏，或你在下面勾选的应用，在前台时满频；切到后台 15 秒后收回，每个游戏可在「游戏记录」里单独设温度阈值。「指定应用」：只认勾选的应用（不启用系统游戏识别）。系统认不出游戏时，把它勾进指定应用即可在「仅游戏」模式下兜底。": [
+    "Games only: system-recognized games or selected apps run at full frequency in foreground; retracts after 15s in background. Each game can have its own threshold in Game Records. Specific apps: only selected apps (no system game detection).",
+    "Только игры: системно распознанные игры или выбранные приложения работают на полной частоте на переднем плане; снижается через 15 секунд в фоне. Каждой игре можно задать свой порог в Записях игр. Указанные приложения: только выбранные (без системного распознавания)."
+  ],
+  "选择应用…": [
+    "Select apps…",
+    "Выбрать приложения…"
+  ],
+  "未选择": [
+    "Not selected",
+    "Не выбрано"
+  ],
+  "智能调和": [
+    "Smart balancing",
+    "Умное балансирование"
+  ],
+  "关闭": [
+    "Off",
+    "Выкл"
+  ],
+  "在「仅游戏」前台性能和日常系统调度之间自动切换。有适配档位时，日常可限制 CPU 最高频率；线程优化只使用你确认的规则，不会自动猜关键线程。": [
+    "Automatically switches between foreground game performance and normal scheduling. Thread optimization only uses rules you have confirmed.",
+    "Автоматически переключается между производительностью игры и обычным планированием. Оптимизация потоков использует только подтверждённые вами правила."
+  ],
+  "智能调和：关": [
+    "Smart balancing: Off",
+    "Умное балансирование: Выкл"
+  ],
+  "日常降顶：自动": [
+    "Daily limit: Auto",
+    "Дневной лимит: Авто"
+  ],
+  "线程 affinity：关": [
+    "Thread affinity: off",
+    "Привязка потоков: выкл."
+  ],
+  "线程规则：先用 cpulimit.sh observe [包名] 只读观测，再写数据目录 smartsched.rules；没有规则不会扫描或修改线程。": [
+    "Thread rules: first use cpulimit.sh observe [package] for read-only observation, then write to smartsched.rules; without rules threads will not be scanned or modified.",
+    "Правила потоков: сначала используйте cpulimit.sh observe [пакет] для наблюдения только для чтения, затем запишите в smartsched.rules; без правил потоки не будут сканироваться или изменяться."
+  ],
+  "游戏热预算": [
+    "Game heat budget",
+    "Тепловой бюджет игры"
+  ],
+  "游戏掉帧+变暗，多是整机过热后": [
+    "Game stutter and dimming are often caused by overheating, when ",
+    "Просадки FPS и затемнение часто вызваны перегревом, когда "
+  ],
+  "屏幕被系统强制降刷新率/降亮度": [
+    "the system forces a lower display refresh rate or brightness",
+    "система принудительно снижает частоту обновления или яркость экрана"
+  ],
+  "（触发温度各机型不同，和手感烫不烫没关系）。这里的思路是把大核的热降下来换屏幕不降档，不是继续加频率。按游戏类型点下面的预设就行。": [
+    "(Trigger temperatures vary by device.) The idea is to reduce big-core heat so the screen does not drop refresh rate. Use the presets below based on game type.",
+    "(Пороговые температуры различаются по устройствам.) Идея в том, чтобы снизить нагрев больших ядер, чтобы экран не сбрасывал частоту обновления. Используйте пресеты ниже по типу игры."
+  ],
+  "GPU 型游戏（推荐）": [
+    "GPU-bound games (recommended)",
+    "Игры на GPU (рекомендуется)"
+  ],
+  "关闭（CPU 型游戏）": [
+    "Off (CPU-bound games)",
+    "Выкл (игры на CPU)"
+  ],
+  "怎么选：": [
+    "How to choose:",
+    "Как выбрать:"
+  ],
+  "吃鸡、王者、CODM 这类射击/MOBA/多数手游是 GPU 型——帧率吃 GPU，大核降点频率不伤帧（实测吃鸡：掉帧窗口 -91%，1% Low 从 60 提到 84）。原神等开放世界、重计算游戏是 CPU 型——帧率吃大核频率，": [
+    "Shooters such as PUBG Mobile, Honor of Kings and CODM, MOBAs and many mobile games are GPU-bound: modest big-core downclocking may not affect FPS (author's PUBG test: stutter windows −91%, 1% Low from 60 to 84). Open-world and compute-heavy games such as Genshin Impact are CPU-bound: ",
+    "Шутеры, включая PUBG Mobile, Honor of Kings и CODM, MOBA и многие мобильные игры упираются в GPU: небольшое снижение частот больших ядер может не влиять на FPS (тест автора в PUBG: окна просадок −91%, 1% Low вырос с 60 до 84). Игры с открытым миром и сложными вычислениями, например Genshin Impact, упираются в CPU: "
+  ],
+  "降频会直接掉帧，选关闭": [
+    "downclocking can reduce FPS; choose Off",
+    "снижение частоты может уменьшить FPS; выберите «Выкл.»"
+  ],
+  "。拿不准就先关，用「游戏记录」对比几局再说。": [
+    ". If unsure, disable it and compare sessions in Game Records.",
+    ". Если сомневаетесь, отключите и сравните несколько сессий в журнале игр."
+  ],
+  "大核：满频": [
+    "Big cores: Full",
+    "Большие ядра: Полная"
+  ],
+  "GPU 过热保护：关": [
+    "GPU overheat protection: Off",
+    "Защита от перегрева GPU: Выкл"
+  ],
+  "防掉帧变暗：关": [
+    "Anti-stutter dimming: Off",
+    "Защита от просадок: Выкл"
+  ],
+  "GPU 过热动作：稳健档": [
+    "GPU overheat action: balanced",
+    "Действие при перегреве GPU: сбалансировано"
+  ],
+  "GPU 触发温度": [
+    "GPU trigger temperature",
+    "Порог температуры GPU"
+  ],
+  "防掉帧触发温度": [
+    "Anti-stutter trigger temperature",
+    "Порог защиты от просадок"
+  ],
+  "GPU 上限实验：关": [
+    "GPU cap experiment: off",
+    "Экспериментальный лимит GPU: выкл."
+  ],
+  "大核稳健档=游戏时大核只用第二高档（如 3187MHz→2726MHz），帧率几乎不掉、发热明显降低；GPU 过热保护=GPU 到触发温度就降大核；防掉帧变暗=机身到触发温度就整体降频，赶在屏幕被降刷新率/变暗之前降温；GPU 过热动作=触发时大核落稳健档，或「整体降频」（大中小核全部回到出厂上限，降温最快、性能降得也多）；GPU 上限=只降不升、不与温控抢写。收益需逐机实测。": [
+    "Big core sweet spot = uses second-highest frequency during games, almost no FPS drop, less heat. GPU overheat protection = lowers big cores when GPU hits trigger. Anti-stutter = lowers all frequencies when body hits trigger. GPU overheat action = big cores drop to sweet spot or full factory limits. Results vary by device.",
+    "Стабильный режим больших ядер = во время игр используется вторая по высоте частота, почти без потери FPS, меньше нагрева. Защита от перегрева GPU = снижает большие ядра при достижении порога. Анти-просадки = снижает все частоты при достижении порога корпуса. Результаты зависят от устройства."
+  ],
+  "开启": [
+    "Enable",
+    "Включить"
+  ],
+  "关闭并还原": [
+    "Disable & Restore",
+    "Выключить и восстановить"
+  ],
+  "刷新": [
+    "Refresh",
+    "Обновить"
+  ],
+  "可用内存": [
+    "Available memory",
+    "Доступная память"
+  ],
+  "空闲": [
+    "Free",
+    "Свободно"
+  ],
+  "zram 压缩占用": [
+    "zram compressed",
+    "zram сжатие"
+  ],
+  "进程数": [
+    "Processes",
+    "Процессов"
+  ],
+  "负载 / 活动进程": [
+    "Load / active processes",
+    "Нагрузка / активные процессы"
+  ],
+  "一键清理后台": [
+    "Clean background in one click",
+    "Очистить фон одним нажатием"
+  ],
+  "内存明细": [
+    "Memory details",
+    "Детали памяти"
+  ],
+  "CPU 明细": [
+    "CPU details",
+    "Детали CPU"
+  ],
+  "尚未加载": [
+    "Not loaded",
+    "Не загружено"
+  ],
+  "进入游戏自动开始记录，切到后台超过 30 秒或退出游戏算一局结束（后台时间不计）。保留最近 50 局。": [
+    "Recording starts automatically when a game is entered. Switching to background for more than 30 seconds or exiting ends the session. Keeps the last 50 sessions.",
+    "Запись начинается автоматически при входе в игру. Переключение в фон более чем на 30 секунд или выход завершает сессию. Хранит последние 50 сессий."
+  ],
+  "= 最卡的那 1% 时间里的帧率，越接近平均越流畅。": [
+    "= FPS during the slowest 1% of the session; closer to average means smoother gameplay.",
+    "= FPS в худший 1% времени; чем ближе к среднему, тем плавнее игра."
+  ],
+  "清空记录": [
+    "Clear records",
+    "Очистить записи"
+  ],
+  "恢复清空": [
+    "Restore cleared records",
+    "Восстановить удалённые записи"
+  ],
+  "还原": [
+    "Reset",
+    "Сбросить"
+  ],
+  "应用": [
+    "Apply",
+    "Применить"
+  ],
+  "处理中…": [
+    "Processing…",
+    "Обработка…"
+  ]
 };
-
+function ui(source) {
+  const pair = Object.prototype.hasOwnProperty.call(UI_TEXT, source) ? UI_TEXT[source] : null;
+  return currentLang === "zh" || !pair ? source : pair[currentLang === "ru" ? 1 : 0];
+}
 function translatePanels() {
   if (currentLang === "zh") return;
-  const map = PANEL_I18N[currentLang] || {};
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node;
-  while (node = walker.nextNode()) {
-    let t = node.textContent;
-    for (const [zh, tr] of Object.entries(map)) {
-      if (t.includes(zh)) t = t.split(zh).join(tr);
-    }
-    if (t !== node.textContent) node.textContent = t;
+  while ((node = walker.nextNode())) {
+    const source = node.textContent;
+    const trimmed = source.trim();
+    if (!trimmed) continue;
+    const translated = ui(trimmed);
+    if (translated !== trimmed) node.textContent = source.replace(trimmed, () => translated);
   }
 }

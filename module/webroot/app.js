@@ -1,3 +1,4 @@
+applyLang();
 /* ---------- KernelSU WebUI bridge ---------- */
 let __seq = 0;
 function exec(cmd, opts) {
@@ -234,7 +235,7 @@ function render() {
     foot.className = "cfoot";
     foot.innerHTML =
       '<span class="ccount" id="ccount' + gi + '">—</span>' +
-      '<span class="cmore">查看 ›</span>';
+      ui('<span class="cmore">查看 ›</span>');
 
     cap.appendChild(top);
     cap.appendChild(desc);
@@ -262,18 +263,18 @@ function buildAboutCap() {
   left.innerHTML =
     '<div class="ctop" style="gap:7px">' +
       '<span class="cdot" style="background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)"></span>' +
-      '<span class="ctitle">关于我们</span>' +
+      ui('<span class="ctitle">关于我们</span>') +
     '</div>' +
-    '<div class="cdesc">全部本地运行，数据不出设备。</div>' +
-    '<div class="meta"><span>酷安@谋事在人成事在天</span><span>纯本地</span>' +
-      '<span id="aboutChangelog" style="cursor:pointer;color:var(--accent);font-weight:600">更新日志 ›</span>' +
+    ui('<div class="cdesc">全部本地运行，数据不出设备。</div>') +
+    ui('<div class="meta"><span>酷安@谋事在人成事在天</span><span>纯本地</span>') +
+      ui('<span id="aboutChangelog" style="cursor:pointer;color:var(--accent);font-weight:600">更新日志 ›</span>') +
     '</div>';
 
   const qq = document.createElement("div");
   qq.className = "qq";
   qq.innerHTML =
-    '<div><div class="ql">QQ / 微信</div><div class="qv">706412584</div></div>' +
-    '<span class="qcopy">复制</span>';
+    ui('<div><div class="ql">QQ / 微信</div><div class="qv">706412584</div></div>') +
+    ui('<span class="qcopy">复制</span>');
   qq.addEventListener("click", async (e) => {
     e.stopPropagation();
     const id = "706412584";
@@ -290,9 +291,9 @@ function buildAboutCap() {
         document.execCommand("copy");
         document.body.removeChild(ta);
       }
-      toast("已复制 QQ：" + id);
+      toast(ui("已复制 QQ：") + id);
     } catch (err) {
-      toast("复制失败，请手动记录：" + id);
+      toast(ui("复制失败，请手动记录：") + id);
     }
   });
 
@@ -351,11 +352,11 @@ async function adbKeepLoad() {
   adbKeepOn = /ENABLED=1/.test(o);
   wifiKeepOn = /WIFI_KEEP=1/.test(o);
   const tag = document.getElementById("toolTag_adb");
-  if (tag) tag.textContent = adbKeepOn ? "已开启" : t("disabled");
+  if (tag) tag.textContent = adbKeepOn ? ui("已开启") : t("disabled");
   const wt = document.getElementById("toolTag_wifi");
   if (wt) {
     const ip = (o.match(/WLAN_IP=(\S*)/) || [])[1], port = (o.match(/TLS_PORT=(\S*)/) || [])[1];
-    wt.textContent = !wifiKeepOn ? t("disabled") : (/WIFI_ADB=1/.test(o) && ip && port ? ip + ":" + port : "已开启 · 等待 Wi-Fi");
+    wt.textContent = !wifiKeepOn ? t("disabled") : (/WIFI_ADB=1/.test(o) && ip && port ? ip + ":" + port : ui("已开启 · 等待 Wi-Fi"));
   }
 }
 
@@ -373,30 +374,30 @@ async function runTool(id) {
     let res = "";
     for (let i = 0; i < 120; i++) {   // 最多等 60 秒
       await new Promise(r => setTimeout(r, 500));
-      setStep("已用 " + Math.round((i + 1) / 2) + " 秒");
+      setStep(ui("已用 ") + Math.round((i + 1) / 2) + ui(" 秒"));
       const q = await exec('cat ' + out + ' 2>/dev/null');
       if ((q.stdout || "").includes("诊断报告已生成")) { res = q.stdout; break; }
     }
     exec('rm -f ' + out).catch(() => {});
     const path = (res.match(/诊断报告已生成：(\S+)/) || [])[1];
-    if (!path) { endLoad(false, "生成失败或超时"); return; }
+    if (!path) { endLoad(false, ui("生成失败或超时")); return; }
     // 先把内容读进内存：复制要在按钮点击里同步完成，否则 WebView 会拒绝写剪贴板
     const c = await exec('cat "' + path + '"');
-    endLoad(true, "已生成");
+    endLoad(true, ui("已生成"));
     openDiagPanel(path, c.stdout || "");
   } else if (id === "adb") {
-    if (!adbKeepOn && !confirm("开启后，即使关闭开发者模式，模块也会保持 USB 调试打开（每 15 秒检查一次）。\n\n" +
-      "注意：开发者模式关着时，设置里看不到 USB 调试开关，「撤销 USB 调试授权」的入口也会隐藏。\n" +
-      "临时 root：重启后要等重新获取 root、模块启动后才会生效。\n\n确定开启吗？")) return;
+    if (!adbKeepOn && !confirm(ui("开启后，即使关闭开发者模式，模块也会保持 USB 调试打开（每 15 秒检查一次）。\n\n") +
+      ui("注意：开发者模式关着时，设置里看不到 USB 调试开关，「撤销 USB 调试授权」的入口也会隐藏。\n") +
+      ui("临时 root：重启后要等重新获取 root、模块启动后才会生效。\n\n确定开启吗？"))) return;
     const r = await exec('sh "' + MODDIR + '/adbkeep.sh" ' + (adbKeepOn ? "off" : "on"));
     toast((r.stdout || "").trim() || t("done"));
     await adbKeepLoad().catch(() => {});
   } else if (id === "wifi") {
-    if (!wifiKeepOn && !confirm("开启后，只要手机连着 Wi-Fi，模块就保持无线调试打开（每 15 秒检查一次）。\n\n" +
-      "· 同一局域网里的电脑可以连接，但第一次要在手机「开发者选项 → 无线调试 → 使用配对码配对」配对，没配对过的电脑连不上。\n" +
-      "· 没连 Wi-Fi 时系统不允许打开，模块不会替你打开 Wi-Fi。\n" +
-      "· 每次打开端口都会变，这里会显示当前的 IP:端口。\n" +
-      "· 公共 Wi-Fi 下不建议开。\n\n确定开启吗？")) return;
+    if (!wifiKeepOn && !confirm(ui("开启后，只要手机连着 Wi-Fi，模块就保持无线调试打开（每 15 秒检查一次）。\n\n") +
+      ui("· 同一局域网里的电脑可以连接，但第一次要在手机「开发者选项 → 无线调试 → 使用配对码配对」配对，没配对过的电脑连不上。\n") +
+      ui("· 没连 Wi-Fi 时系统不允许打开，模块不会替你打开 Wi-Fi。\n") +
+      ui("· 每次打开端口都会变，这里会显示当前的 IP:端口。\n") +
+      ui("· 公共 Wi-Fi 下不建议开。\n\n确定开启吗？"))) return;
     const r = await exec('sh "' + MODDIR + '/adbkeep.sh" ' + (wifiKeepOn ? "wifi-off" : "wifi-on"));
     toast((r.stdout || "").trim() || t("done"));
     await adbKeepLoad().catch(() => {});
@@ -407,7 +408,7 @@ async function runTool(id) {
     const r = await exec('sh "' + MODDIR + '/restore.sh" 2>&1');
     const out = (r.stdout || "").trim();
     const m = out.match(/启用 (\d+) 项/);
-    endLoad(r.errno === 0, r.errno === 0 ? ("已撤销（启用 " + (m ? m[1] : "?") + t("items")) : t("undoFailed"));
+    endLoad(r.errno === 0, r.errno === 0 ? (ui("已撤销（启用 ") + (m ? m[1] : "?") + t("items")) : t("undoFailed"));
     if (r.errno === 0) alert(out.split("\n").filter(l => !/^  已启用/.test(l)).join("\n"));
     location.reload();
   }
@@ -444,22 +445,22 @@ function openDiagPanel(path, text) {
   box.style.cssText = "padding:4px 14px 18px;font-size:13px;line-height:1.6";
   const lines = text.split("\n").length;
   box.innerHTML =
-    '<div class="desc">已保存到 <b>' + esc(path) + '</b>（' + lines + ' 行，' + (text.length / 1024).toFixed(1) + ' KB）。' +
-    '只含设备型号、系统版本、模块配置和日志，不含账号、手机号、IMEI、应用列表。</div>' +
+    ui('<div class="desc">已保存到 <b>') + esc(path) + '</b>（' + lines + ui(' 行，') + (text.length / 1024).toFixed(1) + ' KB）。' +
+    ui('只含设备型号、系统版本、模块配置和日志，不含账号、手机号、IMEI、应用列表。</div>') +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">' +
-      '<button class="primary" id="diagOpen" style="padding:9px 12px">在文件管理中打开</button>' +
-      '<button id="diagCopy" style="padding:9px 12px">复制报告</button>' +
-      '<button id="diagIssue" style="padding:9px 12px">去 Gitee 反馈</button>' +
+      ui('<button class="primary" id="diagOpen" style="padding:9px 12px">在文件管理中打开</button>') +
+      ui('<button id="diagCopy" style="padding:9px 12px">复制报告</button>') +
+      ui('<button id="diagIssue" style="padding:9px 12px">去 Gitee 反馈</button>') +
     '</div>' +
-    '<div class="desc">发给作者（QQ 706412584）：点「在文件管理中打开」，在「下载」里长按 <b>' + esc(path.split("/").pop()) + '</b>，' +
-    '选「发送」→ QQ 或微信。也可以「复制报告」，直接粘贴进聊天框。</div>' +
+    ui('<div class="desc">发给作者（QQ 706412584）：点「在文件管理中打开」，在「下载」里长按 <b>') + esc(path.split("/").pop()) + '</b>，' +
+    ui('选「发送」→ QQ 或微信。也可以「复制报告」，直接粘贴进聊天框。</div>') +
     '<pre style="margin-top:10px;max-height:40vh;overflow:auto;background:var(--chip);border-radius:9px;padding:9px;font-size:11px;white-space:pre-wrap;word-break:break-all">' +
       esc(text) + '</pre>';
   wrap.appendChild(box);
   document.getElementById("sheetMask").classList.add("show");
   document.getElementById("sheet").classList.add("show");
   document.getElementById("diagCopy").addEventListener("click", async () => {
-    toast(await copyText(text) ? "已复制报告（" + lines + t("lines") : "复制失败：请用「在文件管理中打开」发送文件");
+    toast(await copyText(text) ? ui("已复制报告（") + lines + t("lines") : ui("复制失败：请用「在文件管理中打开」发送文件"));
   });
   // 打开文件管理的「下载」目录，由用户在文件管理里发送。
   // 不从模块直接分享：分享是 root 发起的，系统不把读取权限转给 QQ，QQ 会提示「文件不存在」。
@@ -467,7 +468,7 @@ function openDiagPanel(path, text) {
     const name = path.split("/").pop();
     const copied = await copyText(name);
     const r = await exec('sh "' + MODDIR + '/diag.sh" open');
-    if (/OPEN=ok/.test(r.stdout || "")) toast(t("openedDownload") + (copied ? "（文件名已复制，可搜索）" : ""));
+    if (/OPEN=ok/.test(r.stdout || "")) toast(t("openedDownload") + (copied ? ui("（文件名已复制，可搜索）") : ""));
     else toast(t("cantOpenFiles") + name);
   });
   document.getElementById("diagIssue").addEventListener("click", async () => {
@@ -475,7 +476,7 @@ function openDiagPanel(path, text) {
     // 地址同时复制一份：没装浏览器或弹出选择框被关掉时，用户还能手动粘贴打开
     const copied = await copyText(ISSUE_URL);
     const r = await exec("am start -a android.intent.action.VIEW -d '" + ISSUE_URL + "' >/dev/null 2>&1; echo RC=$?");
-    if (/RC=0/.test(r.stdout || "")) toast(t("openingBrowser") + (copied ? "（地址也已复制）" : ""));
+    if (/RC=0/.test(r.stdout || "")) toast(t("openingBrowser") + (copied ? ui("（地址也已复制）") : ""));
     else toast(copied ? t("cantOpenBrowser") : ISSUE_URL);
   });
 }
@@ -485,21 +486,22 @@ async function openChangelog() {
   // 复用 sheet：先按功能面板的方式准备
   fnRestore();
   const wrap = document.getElementById("sheetBody");
-  wrap.innerHTML = '<div class="empty">读取中…</div>';
+  wrap.innerHTML = ui('<div class="empty">读取中…</div>');
   document.getElementById("sheetAll").style.display = "none";
   document.getElementById("sheetSum").textContent = "";
   document.getElementById("sheetTitle").textContent = t("changelog");
   document.getElementById("sheetMask").classList.add("show");
   document.getElementById("sheet").classList.add("show");
   await paint();
-  const r = await exec('cat "' + MODDIR + '/CHANGELOG.md" 2>/dev/null');
+  const file = currentLang === "zh" ? "CHANGELOG.zh.md" : currentLang === "ru" ? "CHANGELOG.ru.md" : "CHANGELOG.md";
+  const r = await exec('cat "' + MODDIR + '/' + file + '" 2>/dev/null || cat "' + MODDIR + '/CHANGELOG.md" 2>/dev/null');
   const md = (r.stdout || "").trim();
   const box = document.createElement("div");
   box.id = "fnHolder";
   box.style.cssText = "padding:4px 14px 18px;font-size:13px;line-height:1.6";
   const groups = [];
   if (!md) {
-    box.innerHTML = '<div class="empty">暂无更新日志</div>';
+    box.innerHTML = ui('<div class="empty">暂无更新日志</div>');
   } else {
     // 按版本切块：一个「## vX」标题 + 它下面的条目归一组，组内折叠到固定高度。
     // 每个版本单独限高，超出的部分点三角展开（否则最新一版几十条会把面板撑得很长，
@@ -532,7 +534,7 @@ async function openChangelog() {
           '<div style="font-size:14.5px;font-weight:700;margin:14px 0 5px;color:var(--accent)">' + esc(g.title) + '</div>' +
           '<div class="clbody" id="clbody' + i + '">' + body + '</div>' +
           '<div class="clmore" id="clmore' + i + '" style="display:none">' +
-            '<span class="tri">▼</span> 展开全部</div>' +
+            ui('<span class="tri">▼</span> 展开全部</div>') +
         '</div>';
       }).join("");
     }
@@ -559,8 +561,8 @@ function bindChangelogFold(groups) {
     m.addEventListener("click", () => {
       const clipped = b.classList.toggle("clipped");
       b.style.maxHeight = clipped ? (CL_MAX + "px") : "";
-      m.innerHTML = clipped ? '<span class="tri">▼</span> 展开全部'
-                            : '<span class="tri">▲</span> 收起';
+      m.innerHTML = clipped ? ui('<span class="tri">▼</span> 展开全部')
+                            : ui('<span class="tri">▲</span> 收起');
     });
   }
 }
@@ -691,19 +693,19 @@ async function loadFuncSums() {
     const fg = (c.match(/前台游戏 = (\S+)/) || [])[1] || "";
     const md = (c.match(/MODE=(\w+)/) || [])[1] || "game";
     if (unl && cap && (md === "global" || (md === "game" && fg && fg !== "无"))) {
-      setFuncSum("cpul", "被压制" + tt, "warn");
+      setFuncSum("cpul", ui("被压制") + tt, "warn");
     }
-    else if (unl) setFuncSum("cpul", "满频" + tt, "on");
-    else setFuncSum("cpul", "待命" + tt, "warn");
+    else if (unl) setFuncSum("cpul", ui("满频") + tt, "on");
+    else setFuncSum("cpul", ui("待命") + tt, "warn");
   }
   // 内存
   const mk = kv(m);
-  if (mk.MEMAVAIL_MB) setFuncSum("mem", "可用 " + (mk.MEMAVAIL_MB / 1024).toFixed(1) + " GB", "");
+  if (mk.MEMAVAIL_MB) setFuncSum("mem", ui("可用 ") + (mk.MEMAVAIL_MB / 1024).toFixed(1) + " GB", "");
   // 游戏记录
   const gk = kv(g);
   if (gk.ENABLED === "0") setFuncSum("grec", t("disabled"), "");
-  else if (gk.CUR) setFuncSum("grec", "记录中…", "on");
-  else setFuncSum("grec", (gk.COUNT || 0) + " 局", gk.RUNNING === "1" ? "on" : "warn");
+  else if (gk.CUR) setFuncSum("grec", ui("记录中…"), "on");
+  else setFuncSum("grec", (gk.COUNT || 0) + ui(" 局"), gk.RUNNING === "1" ? "on" : "warn");
 }
 let funcLoaded = { mem:false, grec:false };
 
@@ -771,7 +773,7 @@ async function openAppPicker() {
     if (store) store.appendChild(curPanelEl);
     curPanelEl = null;
   }
-  showLoad("正在读取应用列表…");
+  showLoad(ui("正在读取应用列表…"));
   await paint();
   const r = await exec('pm list packages -3 2>/dev/null | sed "s/package://" | sort');
   const all = (r.stdout || "").split("\n").map(s => s.trim()).filter(Boolean);
@@ -797,7 +799,7 @@ async function openAppPicker() {
   wrap.innerHTML = "";
   const holder = document.createElement("div");
   holder.id = "fnHolder";
-  holder.innerHTML = '<div class="mini" style="border:none">勾选需要满频的应用（可多选）。「指定应用」模式只认勾选的应用；「仅游戏」模式下它作兜底——系统认不出游戏时，勾选的应用在前台也会满频。</div>';
+  holder.innerHTML = ui('<div class="mini" style="border:none">勾选需要满频的应用（可多选）。「指定应用」模式只认勾选的应用；「仅游戏」模式下它作兜底——系统认不出游戏时，勾选的应用在前台也会满频。</div>');
 
   // 搜索框（155 个应用，方便找）
   const search = document.createElement("input");
@@ -828,7 +830,7 @@ async function openAppPicker() {
       });
       list.appendChild(row);
     }
-    if (!list.children.length) list.innerHTML = '<div class="empty">没有匹配的应用</div>';
+    if (!list.children.length) list.innerHTML = ui('<div class="empty">没有匹配的应用</div>');
   }
   search.addEventListener("input", paintList);
   paintList();
@@ -836,8 +838,8 @@ async function openAppPicker() {
   const bar = document.createElement("div");
   bar.className = "mini";
   bar.style.cssText = "display:flex;gap:8px;position:sticky;bottom:0;background:var(--card)";
-  bar.innerHTML = '<button class="primary" id="appPickSave" style="padding:9px 12px">保存选择</button>' +
-    '<span style="align-self:center" id="appPickCount">已选 ' + chosen.size + '</span>';
+  bar.innerHTML = ui('<button class="primary" id="appPickSave" style="padding:9px 12px">保存选择</button>') +
+    ui('<span style="align-self:center" id="appPickCount">已选 ') + chosen.size + '</span>';
   holder.appendChild(bar);
   wrap.appendChild(holder);
 
@@ -860,7 +862,7 @@ async function openAppPicker() {
 }
 function cpulShowAppsSum() {
   const el = document.getElementById("cpulAppsSum");
-  if (el) el.textContent = cpulApps.length ? (t("selectedLabel") + cpulApps.length + " 个") : t("notSelected");
+  if (el) el.textContent = cpulApps.length ? (t("selectedLabel") + cpulApps.length + ui(" 个")) : t("notSelected");
 }
 
 /* ---------- 分组明细面板 ---------- */
@@ -967,7 +969,7 @@ function refreshSheetHead() {
 }
 
 function updateCount() {
-  document.getElementById("count").textContent = t("selectedLabel") + selected.size + " 项";
+  document.getElementById("count").textContent = t("selectedLabel") + selected.size + ui(" 项");
   // 与上次保存一致时禁用「应用」，避免用户白等一次无意义的写入
   document.getElementById("apply").disabled = sameSet(selected, savedSelected);
 }
@@ -1019,7 +1021,7 @@ async function apply() {
       'echo ' + b64 + ' | base64 -d > "' + MODDIR + '/packages.txt"; ' +
       'chmod 644 "' + MODDIR + '/packages.txt"; echo RC=$?'
     );
-    if (!(w.stdout || "").includes("RC=0")) throw new Error("写入清单失败");
+    if (!(w.stdout || "").includes("RC=0")) throw new Error(ui("写入清单失败"));
 
     // 2. 只对「状态与勾选不一致」的条目发 pm 命令。
     //    每个 pm 调用要 0.5~2s，全量发 20 多条会卡十几秒；跳过无变化的可秒回。
@@ -1053,7 +1055,7 @@ async function apply() {
       return;
     }
 
-    setStep("更新 " + cmds.length + " 个应用…");
+    setStep(ui("更新 ") + cmds.length + ui(" 个应用…"));
     await paint();          // 每步都要：pm 命令是最慢的一环
     const r = await exec(cmds.join("; ") + '; echo DONE');
 
@@ -1069,8 +1071,8 @@ async function apply() {
     render();
     if (sheetGi >= 0) buildSheetBody();     // 「已拦截」标签要跟着更新
     const ok = r.stdout && r.stdout.includes("DONE");
-    endLoad(ok, ok ? (t("updated") + changed.length + " 项") : t("partialFail"));
-    toast(ok ? ("已应用（更新 " + changed.length + t("items")) : t("appliedPartial"));
+    endLoad(ok, ok ? (t("updated") + changed.length + ui(" 项")) : t("partialFail"));
+    toast(ok ? (ui("已应用（更新 ") + changed.length + t("items")) : t("appliedPartial"));
   } catch (e) {
     endLoad(false, t("failColon") + (e && e.message ? e.message : e));
     toast(t("failColon") + (e && e.message ? e.message : e));
@@ -1169,7 +1171,7 @@ async function loadMemOverview() {
     "CPU " + (o.GEAR ? o.GEAR.split(" ").map(v => (v / 1000).toFixed(0) + "MHz").join(" / ") : "?") ; }
   document.getElementById("memNote").textContent =
     o.ZRAM_MB > 1500
-      ? "zram 占用偏高（" + o.ZRAM_MB + "MB），说明后台被换出得较多，可清理一次。"
+      ? ui("zram 占用偏高（") + o.ZRAM_MB + ui("MB），说明后台被换出得较多，可清理一次。")
       : t("memGoodNote");
   // 折叠状态的标题栏状态点
   setDot("memDot", pct < 12 ? "bad" : (pct < 25 ? "warn" : "on"));
@@ -1177,7 +1179,7 @@ async function loadMemOverview() {
 }
 
 async function loadMemDetail() {
-  document.getElementById("detailList").innerHTML = '<div class="empty">读取中…</div>';
+  document.getElementById("detailList").innerHTML = ui('<div class="empty">读取中…</div>');
   { const e=$("detailHint"); if(e) e.textContent = t("sampling"); }
   // 让「读取中…」先画出来：exec 是同步阻塞的，不先让帧的话
   // 用户点开后会看到一段空白，然后一次性蹦出结果。
@@ -1212,7 +1214,7 @@ function renderDetail() {
     memTab === "A" ? (arr.length + t("appsCount")) : (arr.length + t("procs1s")); }
   // A 视图始终渲染：即使没有脚本进程/规则，也要露出「手动添加脚本规则」入口。
   if (!arr.length && memTab !== "A") {
-    host.innerHTML = '<div class="empty">暂无数据</div>'; return;
+    host.innerHTML = ui('<div class="empty">暂无数据</div>'); return;
   }
 
   host.innerHTML = "";
@@ -1229,7 +1231,7 @@ function renderDetail() {
       if (it.adj <= 0) sub += t("fgSys");
       else if (it.adj >= 900) sub += t("bgCache");
     } else {
-      sub = memTab === "C" && it.n ? "近 1 秒采样" : "";
+      sub = memTab === "C" && it.n ? ui("近 1 秒采样") : "";
     }
     b.innerHTML = '<div class="pn">' + esc(it.k) + '</div><div class="ps">' + esc(sub) + '</div>';
 
@@ -1247,15 +1249,15 @@ function renderDetail() {
       const sys = SYS_WHITELIST.has(it.k) || it.adj <= 0;
       if (sys) {
         btn.disabled = true;
-        btn.title = "系统/前台进程，不建议停止";
+        btn.title = ui("系统/前台进程，不建议停止");
       } else {
         btn.addEventListener("click", async () => {
-          if (!confirm(t("stopConfirmPrefix") + it.k + "？\n\n系统随后可能自动重新拉起它——这是正常行为。")) return;
+          if (!confirm(t("stopConfirmPrefix") + it.k + ui("？\n\n系统随后可能自动重新拉起它——这是正常行为。"))) return;
           btn.disabled = true; btn.textContent = "…";
           await exec('sh "' + MODDIR + '/mem.sh" kill ' + it.k);
           await loadMemDetail();
           await loadMemOverview();
-          toast("已停止 " + it.k);
+          toast(ui("已停止 ") + it.k);
         });
       }
       row.appendChild(btn);
@@ -1269,7 +1271,7 @@ function renderDetail() {
     const hd = document.createElement("div");
     hd.className = "memlabel";
     hd.style.cssText = "margin:12px 0 2px;font-size:13px";
-    hd.textContent = t("scriptProcs") + memDetail.R.length + "）· 系统后台管理不到";
+    hd.textContent = t("scriptProcs") + memDetail.R.length + ui("）· 系统后台管理不到");
     const tip = document.createElement("div");
     tip.className = "ps";
     tip.style.cssText = memDetail.R.length
@@ -1307,7 +1309,7 @@ function renderDetail() {
       const b = document.createElement("div");
       b.className = "pb";
       b.innerHTML = '<div class="pn" style="font-size:12px;word-break:break-all">' + esc(it.k) + '</div>' +
-        '<div class="ps">PID ' + esc(it.pid) + ' · 脚本进程</div>';
+        '<div class="ps">PID ' + esc(it.pid) + ui(' · 脚本进程</div>');
       const v = document.createElement("div");
       v.className = "pv";
       v.textContent = (it.v / 10).toFixed(1) + "%";
@@ -1333,20 +1335,20 @@ function renderDetail() {
           const r = await exec('sh "' + MODDIR + '/mem.sh" limit ' + it.pid);
           bar.remove();
           await loadMemDetail();
-          toast((r.stdout || "").trim().split("\n")[0] || "已限制");
+          toast((r.stdout || "").trim().split("\n")[0] || ui("已限制"));
         });
         const auto = document.createElement("button");
         auto.className = "sbtn"; auto.textContent = t("autoLimitLater");
         auto.addEventListener("click", async () => {
-          if (!confirm("以后这个脚本每次启动都会自动限制？\n\n" + it.k +
-            "\n\n方式：只跑小核 + 最低 CPU 优先级，不会杀进程。")) return;
+          if (!confirm(ui("以后这个脚本每次启动都会自动限制？\n\n") + it.k +
+            ui("\n\n方式：只跑小核 + 最低 CPU 优先级，不会杀进程。"))) return;
           auto.disabled = true; auto.textContent = "…";
           const r = await exec('sh "' + MODDIR + '/mem.sh" rule add ' + it.pid);
           const out = (r.stdout || "").trim().split("\n");
           const rule = out.find(x => x.startsWith("RULE="));
           bar.remove();
           await loadMemDetail();
-          toast(rule ? ("已自动限制：" + rule.slice(5)) : (out[0] || "已保存规则"));
+          toast(rule ? (ui("已自动限制：") + rule.slice(5)) : (out[0] || ui("已保存规则")));
         });
         const unl = document.createElement("button");
         unl.className = "sbtn"; unl.textContent = t("unlimit");
@@ -1367,7 +1369,7 @@ function renderDetail() {
       btn.className = "sbtn";
       btn.textContent = t("stop");
       btn.addEventListener("click", async () => {
-        if (!confirm("停止脚本进程 PID " + it.pid + "？\n\n" + it.k)) return;
+        if (!confirm(ui("停止脚本进程 PID ") + it.pid + "？\n\n" + it.k)) return;
         btn.disabled = true; btn.textContent = "…";
         const r = await exec('sh "' + MODDIR + '/mem.sh" killpid ' + it.pid);
         await loadMemDetail();
@@ -1398,12 +1400,12 @@ function renderDetail() {
       const b = document.createElement("div");
       b.className = "pb";
       b.innerHTML = '<div class="pn" style="font-size:12px;word-break:break-all">' + esc(path) + '</div>' +
-        '<div class="ps">启动时自动限制</div>';
+        ui('<div class="ps">启动时自动限制</div>');
       const btn = document.createElement("button");
       btn.className = "sbtn";
       btn.textContent = t("delete");
       btn.addEventListener("click", async () => {
-        if (!confirm("删除这条自动限制规则？\n\n" + path + "\n\n删除后会恢复这条规则已限制的进程，此后启动的进程不再受限。")) return;
+        if (!confirm(ui("删除这条自动限制规则？\n\n") + path + ui("\n\n删除后会恢复这条规则已限制的进程，此后启动的进程不再受限。"))) return;
         btn.disabled = true; btn.textContent = "…";
         const r = await exec('sh "' + MODDIR + '/mem.sh" rule del ' + (idx + 1));
         await loadMemDetail();
@@ -1420,17 +1422,17 @@ async function memClean() {
   btn.disabled = true; btn.textContent = t("cleaning");
   try {
     showLoad(t("cleaningBg"));
-    setStep("回收缓存进程…");
+    setStep(ui("回收缓存进程…"));
     await paint();
     const r = await exec('sh "' + MODDIR + '/mem.sh" clean');
-    setStep("刷新数据…");
+    setStep(ui("刷新数据…"));
     await paint();
     await loadMemOverview();
     if (memLoaded) await loadMemDetail();
     const out = (r.stdout || "").trim();
     const m = out.match(/可用内存 (\d+)MB -> (\d+)MB/);
-    endLoad(true, m ? ("可用 " + m[1] + "MB → " + m[2] + "MB") : t("cleaned"));
-    toast("已清理后台");
+    endLoad(true, m ? (ui("可用 ") + m[1] + "MB → " + m[2] + "MB") : t("cleaned"));
+    toast(ui("已清理后台"));
   } catch (e) {
     endLoad(false, t("failColon") + (e && e.message ? e.message : e));
   } finally {
@@ -1458,15 +1460,15 @@ function cpulSyncSmart() {
   const daily = document.getElementById("cpulDailyToggle");
   const aff = document.getElementById("cpulAffinityToggle");
   if (smart) {
-    smart.textContent = t("smartLabel") + (cpulSmartEnable ? "开" : "关");
+    smart.textContent = t("smartLabel") + (cpulSmartEnable ? ui("开") : ui("关"));
     smart.className = "tab" + (cpulSmartEnable ? " on" : "");
   }
   if (daily) {
-    daily.textContent = t("dailyLabel") + (cpulDailyProfile === "off" ? "关" : t("auto"));
+    daily.textContent = t("dailyLabel") + (cpulDailyProfile === "off" ? ui("关") : t("auto"));
     daily.className = "tab" + (cpulDailyProfile !== "off" ? " on" : "");
   }
   if (aff) {
-    aff.textContent = t("threadAffLabel") + (cpulAffinityEnable ? "开" : "关");
+    aff.textContent = t("threadAffLabel") + (cpulAffinityEnable ? ui("开") : ui("关"));
     aff.className = "tab" + (cpulAffinityEnable ? " on" : "");
   }
   const tag = document.getElementById("cpulSmartTag");
@@ -1474,7 +1476,7 @@ function cpulSyncSmart() {
     const dirty = cpulSmartEnable !== (cpulConf.SMART_ENABLE === "1" ? 1 : 0)
       || cpulDailyProfile !== (cpulConf.DAILY_PROFILE === "off" ? "off" : "auto")
       || cpulAffinityEnable !== (cpulConf.AFFINITY_ENABLE === "1" ? 1 : 0);
-    tag.textContent = cpulApplyPending ? t("pending") : (dirty ? "待保存" : (cpulSmartEnable ? "已开启" : t("off")));
+    tag.textContent = cpulApplyPending ? t("pending") : (dirty ? ui("待保存") : (cpulSmartEnable ? ui("已开启") : t("off")));
   }
   cpulSyncHeat();
 }
@@ -1505,11 +1507,11 @@ function cpulSyncHeat() {
   const sweet = document.getElementById("cpulSweetToggle");
   const guard = document.getElementById("cpulGuardToggle");
   if (sweet) {
-    sweet.textContent = "大核：" + (cpulSweet ? "稳健档" : "满频");
+    sweet.textContent = ui("大核：") + (cpulSweet ? ui("稳健档") : ui("满频"));
     sweet.className = "tab" + (cpulSweet ? " on" : "");
   }
   if (guard) {
-    guard.textContent = t("gpuGuardLabel") + (cpulGuard ? "开" : "关");
+    guard.textContent = t("gpuGuardLabel") + (cpulGuard ? ui("开") : ui("关"));
     guard.className = "tab" + (cpulGuard ? " on" : "");
   }
   const slider = document.getElementById("cpulGuardTemp");
@@ -1519,7 +1521,7 @@ function cpulSyncHeat() {
   }
   const disp = document.getElementById("cpulDispToggle");
   if (disp) {
-    disp.textContent = t("dispGuardLabel") + (cpulDispGuard ? "开" : "关");
+    disp.textContent = t("dispGuardLabel") + (cpulDispGuard ? ui("开") : ui("关"));
     disp.className = "tab" + (cpulDispGuard ? " on" : "");
   }
   const dslider = document.getElementById("cpulDispTemp");
@@ -1534,7 +1536,7 @@ function cpulSyncHeat() {
   }
   const act = document.getElementById("cpulGpuActionToggle");
   if (act) {
-    act.textContent = t("gpuActionLabel") + (cpulGpuAction === "neutral" ? "整体降频" : "稳健档");
+    act.textContent = t("gpuActionLabel") + (cpulGpuAction === "neutral" ? ui("整体降频") : ui("稳健档"));
     act.className = "tab" + (cpulGpuAction === "neutral" ? " on" : "");
   }
   // 预设高亮：GPU 型 = 稳健档+防掉帧变暗；关闭 = 全关。带高级项（GPU 过热/GPU 上限）不算纯净预设。
@@ -1549,8 +1551,8 @@ function cpulSyncHeat() {
       || cpulGuardTemp !== n.guardTemp || cpulCap !== n.cap
       || cpulDispGuard !== n.dispGuard || cpulDispGuardTemp !== n.dispGuardTemp;
     const any = cpulSweet || cpulGuard || cpulDispGuard || cpulCap !== "off";
-    tag.textContent = cpulApplyPending ? "实验 · 待应用"
-      : (dirty ? "实验 · 待保存" : (any ? "实验 · 已开启" : "实验 · 全关"));
+    tag.textContent = cpulApplyPending ? ui("实验 · 待应用")
+      : (dirty ? ui("实验 · 待保存") : (any ? ui("实验 · 已开启") : ui("实验 · 全关")));
   }
 }
 // 温区：auto = 交给脚本自动挑（首选 skin-msm-therm，没有就用 CPU 结温，再没有退外壳）
@@ -1588,7 +1590,7 @@ function cpulSyncPreset() {
 function cpulSyncZoneTab() {
   cpulPickTab(cpulZone === "skin-msm-therm" ? "cpulZoneSkin" : "cpulZoneAuto", ["cpulZoneAuto", "cpulZoneSkin"]);
   document.getElementById("cpulZoneTag").textContent =
-    cpulZone === "skin-msm-therm" ? "指定机身" : t("auto");
+    cpulZone === "skin-msm-therm" ? ui("指定机身") : t("auto");
 }
 
 // 配置文本 → 键值（去掉注释行和行内注释）
@@ -1734,7 +1736,7 @@ function renderCpul(st) {
       // 一格三行：上限（系统给的调度上限）/ 实频（此刻真在跑的）/ 硬件上限。
       // ★ 上限≠实频：上限贴着硬件上限只说明"系统允许跑高"，实频才是真在跑的
       //（浏览器前台时大核上限 89% 但实频只有 27%，旧格子只显示上限会被读成"满频"）。
-      k.textContent = "簇" + (i + 1) + "·cpu" + o.cpu + t("limitCurHw");
+      k.textContent = ui("簇") + (i + 1) + "·cpu" + o.cpu + t("limitCurHw");
       const v = document.createElement("div"); v.className = "v";
       v.textContent = MHz(o.max) + " / " + MHz(o.cur) + " / " + MHz(o.hw) + " MHz";
       // 上限顶到硬件上限=绿（系统允许满频）；上限被压=黄（想跑也跑不高）
@@ -1754,7 +1756,7 @@ function renderCpul(st) {
       d.appendChild(mkbar(curPct, "cur"));
       const sub = document.createElement("div");
       sub.className = "k"; sub.style.fontSize = "11px"; sub.style.marginTop = "2px";
-      sub.textContent = t("limitLabel") + capPct + "% · 实频 " + curPct + "%";
+      sub.textContent = t("limitLabel") + capPct + ui("% · 实频 ") + curPct + "%";
       d.appendChild(sub);
       // 插到温度格之前，保持「簇…簇 温度」的顺序
       const temp = document.getElementById("cpulTempReadK");
@@ -1770,9 +1772,9 @@ function renderCpul(st) {
   const c = v => (v === undefined || v === "") ? "—" : (v / 1000).toFixed(1) + "°C";
   const usedCpu = zt === "cpu" && skin;
   const kun = document.getElementById("cpulTempReadK");
-  if (kun) kun.textContent = (skin && zu) ? ("保护温区 " + zu) : t("skinShell");
+  if (kun) kun.textContent = (skin && zu) ? (ui("保护温区 ") + zu) : t("skinShell");
   document.getElementById("cpulTempRead").textContent = usedCpu
-    ? (c(skin) + "（CPU 结温）")
+    ? (c(skin) + ui("（CPU 结温）"))
     : (skin || shell ? (c(skin) + " / " + c(shell)) : "—");
   document.getElementById("cpulTempTag").textContent =
     (parseInt(cpulConf.TEMP || "55000", 10) / 1000).toFixed(1) + " / " +
@@ -1801,37 +1803,37 @@ function renderCpul(st) {
     setDot("cpulDot", "off"); document.getElementById("cpulState").textContent = t("notEnabled");
   } else if (smartState === "HOT") {
     setDot("cpulDot", "warn"); document.getElementById("cpulState").textContent = t("overheatProtected");
-    smartText = "温度达到阈值，性能/日常/线程改动均已撤销";
+    smartText = ui("温度达到阈值，性能/日常/线程改动均已撤销");
   } else if (smartState === "SENSOR_FAULT") {
     setDot("cpulDot", "warn"); document.getElementById("cpulState").textContent = t("sensorFault");
-    smartText = "读不到可信温度，禁止解除频率限制";
+    smartText = ui("读不到可信温度，禁止解除频率限制");
   } else if (smartState === "GPU_HOT") {
     setDot("cpulDot", "on");
     if (smartReason === "disp_hot_yield") {
       document.getElementById("cpulState").textContent = t("dispDown");
-      smartText = "机身温度接近屏幕降档线（降刷新率/变暗），已整体降频加速降温";
+      smartText = ui("机身温度接近屏幕降档线（降刷新率/变暗），已整体降频加速降温");
     } else {
       document.getElementById("cpulState").textContent = t("gpuHotDown");
-      smartText = "GPU 温度过热，大核已降频；降温后自动恢复";
+      smartText = ui("GPU 温度过热，大核已降频；降温后自动恢复");
     }
   } else if (smartReason === "daily_conflict") {
     setDot("cpulDot", "warn"); document.getElementById("cpulState").textContent = t("dailyConflict");
-    smartText = "检测到外部服务改写，不再反复抢写";
+    smartText = ui("检测到外部服务改写，不再反复抢写");
   } else if (smartState === "DAILY" && dailyVerified) {
     setDot("cpulDot", "on"); document.getElementById("cpulState").textContent = t("dailyActive");
-    smartText = "非游戏状态，正在限制 CPU 最高频率";
+    smartText = ui("非游戏状态，正在限制 CPU 最高频率");
   } else if (smartState === "PERF" && !perfVerified && cpulSmartEnable) {
     setDot("cpulDot", "warn"); document.getElementById("cpulState").textContent = t("perfNotActive");
-    smartText = smartError || "频率设置未能生效，保持系统调度并自动重试";
+    smartText = smartError || ui("频率设置未能生效，保持系统调度并自动重试");
   } else if (unlocked && capped && shouldBeHot) {
     setDot("cpulDot", "warn"); document.getElementById("cpulState").textContent = t("notFullFreq");
   } else if (unlocked) {
-    setDot("cpulDot", "on"); document.getElementById("cpulState").textContent = isMtk ? "已解除钉频" : "已满频";
+    setDot("cpulDot", "on"); document.getElementById("cpulState").textContent = isMtk ? ui("已解除钉频") : ui("已满频");
   } else {
     setDot("cpulDot", "warn"); document.getElementById("cpulState").textContent =
-      smartReason === "no_verified_daily" ? "日常系统调度" : (hint || "待命（条件未满足）");
+      smartReason === "no_verified_daily" ? ui("日常系统调度") : (hint || ui("待命（条件未满足）"));
   }
-  if (affVerified) smartText = (smartText ? smartText + " · " : "") + "线程优化已生效";
+  if (affVerified) smartText = (smartText ? smartText + " · " : "") + ui("线程优化已生效");
   if (smartError && smartReason !== "daily_conflict") smartText = (smartText ? smartText + " · " : "") + smartError;
   document.getElementById("cpulSmartInfo").textContent = smartText ||
     t("threadRuleNote");
@@ -1845,22 +1847,22 @@ function renderCpul(st) {
   const bak = ((st.match(/出厂备份：(.*)/) || [])[1] || "").trim();
   const big = (bak.match(/7:(\d+)/) || [])[1];
   const topCore = cores.length ? cores[cores.length - 1] : null;
-  const topTxt = big ? "出厂大核上限 " + (big / 1000).toFixed(0) + " MHz"
-    : (topCore ? "最大簇 " + MHz(topCore.max) + " / " + MHz(topCore.hw) + " MHz" : "");
+  const topTxt = big ? ui("出厂大核上限 ") + (big / 1000).toFixed(0) + " MHz"
+    : (topCore ? ui("最大簇 ") + MHz(topCore.max) + " / " + MHz(topCore.hw) + " MHz" : "");
   document.getElementById("cpulInfo").textContent = [
-    "前台游戏：" + (fgName && fgName !== "无" ? grecName(fgName) : "无"),
-    "游戏场景限频：" + (gameOff ? "已解除" : "系统控制"),
+    ui("前台游戏：") + (fgName && fgName !== ui("无") ? grecName(fgName) : ui("无")),
+    ui("游戏场景限频：") + (gameOff ? ui("已解除") : ui("系统控制")),
     topTxt,
     // 只在「本应满频」且中大核未达上限时提示；小核不参与。
-    (capped && capInfo && shouldBeHot) ? "中/大核未满：" + capInfo.replace(/(\d+):(\d+%)/g, "$1 组 $2") : "",
+    (capped && capInfo && shouldBeHot) ? ui("中/大核未满：") + capInfo.replace(/(\d+):(\d+%)/g, ui("$1 组 $2")) : "",
   ].filter(Boolean).join(" · ");
   // 游戏热预算现场（高通 status 才有 GPU 行；天玑/未开启时回落说明文案）
   const heatEl = document.getElementById("cpulHeatInfo");
   if (heatEl) {
     const gm = st.match(/^GPU：温度 (\d+) 上限 (\d+) 热档 (\d+)/);
     heatEl.textContent = gm
-      ? "GPU " + (parseInt(gm[1], 10) / 1000).toFixed(1) + "°C · 上限 " + (parseInt(gm[2], 10) / 1e6).toFixed(0) + "MHz · 热档 " + gm[3]
-        + (parseInt(gm[2], 10) < 680000000 ? "（厂商温控已压低）" : "")
+      ? "GPU " + (parseInt(gm[1], 10) / 1000).toFixed(1) + ui("°C · 上限 ") + (parseInt(gm[2], 10) / 1e6).toFixed(0) + ui("MHz · 热档 ") + gm[3]
+        + (parseInt(gm[2], 10) < 680000000 ? ui("（厂商温控已压低）") : "")
       : t("heatBudgetNote");
   }
 }
@@ -1967,14 +1969,14 @@ async function cpulWriteConf(mode, opts) {
   cpulApplyPending = !applied;
   updateCpulBtn();
   const modeName = mode === "game"
-    ? ("仅游戏" + (cpulApps.length ? "（含 " + cpulApps.length + t("fallbackApps") : ""))
-    : (mode === "apps" ? ("指定应用 " + cpulApps.length + " 个") : "全局");
+    ? (ui("仅游戏") + (cpulApps.length ? ui("（含 ") + cpulApps.length + t("fallbackApps") : ""))
+    : (mode === "apps" ? (ui("指定应用 ") + cpulApps.length + ui(" 个")) : ui("全局"));
   const err = lastErr;
   const pending = !applied;
-  endLoad(!err && !pending, err ? ("配置已保存，但节点未完全生效：" + err) :
-    (pending ? "已保存，等待守护应用" :
-      ("已应用（" + (v/1000).toFixed(1) + " / " + (vc/1000).toFixed(1) + "°C · " + modeName + "）")));
-  toast(err ? "配置已保存，实际状态请查看面板" : (pending ? "已保存，待应用" : "配置已应用"));
+  endLoad(!err && !pending, err ? (ui("配置已保存，但节点未完全生效：") + err) :
+    (pending ? ui("已保存，等待守护应用") :
+      (ui("已应用（") + (v/1000).toFixed(1) + " / " + (vc/1000).toFixed(1) + "°C · " + modeName + "）")));
+  toast(err ? ui("配置已保存，实际状态请查看面板") : (pending ? ui("已保存，待应用") : ui("配置已应用")));
   // 状态区随后在后台刷新，面板保持可操作（不再整块变灰重读）。
   if (opts.reopen) openFnPanel("cpul"); else loadCpul().catch(() => {});
 }
@@ -1985,14 +1987,14 @@ async function cpulApplyConf() {
   // 拉高阈值（放宽温控）→ 二次确认
   if (v > cpulOrigTemp || vc > cpulOrigCpuTemp) {
     const hi = [];
-    if (v > cpulOrigTemp) hi.push("机身/外壳 " + fmtTempC() + "（建议 " + (cpulOrigTemp/1000).toFixed(1) + "°C）");
-    if (vc > cpulOrigCpuTemp) hi.push("CPU 结温 " + fmtTempCpu() + "（建议 " + (cpulOrigCpuTemp/1000).toFixed(1) + "°C）");
-    if (!confirm("阈值高于出厂建议：\n  " + hi.join("\n  ") +
-      "\n\n放宽温控可能导致设备更热、功耗更高，长时间高负载有风险。\n\n确定吗？")) return;
+    if (v > cpulOrigTemp) hi.push(ui("机身/外壳 ") + fmtTempC() + ui("（建议 ") + (cpulOrigTemp/1000).toFixed(1) + "°C）");
+    if (vc > cpulOrigCpuTemp) hi.push(ui("CPU 结温 ") + fmtTempCpu() + ui("（建议 ") + (cpulOrigCpuTemp/1000).toFixed(1) + "°C）");
+    if (!confirm(ui("阈值高于出厂建议：\n  ") + hi.join("\n  ") +
+      ui("\n\n放宽温控可能导致设备更热、功耗更高，长时间高负载有风险。\n\n确定吗？"))) return;
   }
   // 「指定应用」模式必须先选应用
   if (cpulMode === "apps" && !cpulApps.length) {
-    toast("请先「选择应用」");
+    toast(ui("请先「选择应用」"));
     openAppPicker();
     return;
   }
@@ -2014,10 +2016,10 @@ async function cpulStop() {
     await paint();
     const r = await exec('sh "' + MODDIR + '/cpulimit.sh" stop');
     await loadCpul().catch(() => {});
-    if (r.errno !== 0) throw new Error((r.stderr || r.stdout || "恢复失败").trim());
+    if (r.errno !== 0) throw new Error((r.stderr || r.stdout || ui("恢复失败")).trim());
     const err = (cpulStatusRaw.match(/^LAST_ERROR=(.+)$/m) || [])[1] || "";
-    endLoad(!err, err ? ("已停止，但恢复仍需重试：" + err) : t("restored"));
-    toast(err ? "部分资源恢复失败，请查看状态" : "已还原模块持有的资源");
+    endLoad(!err, err ? (ui("已停止，但恢复仍需重试：") + err) : t("restored"));
+    toast(err ? ui("部分资源恢复失败，请查看状态") : ui("已还原模块持有的资源"));
   } catch (e) {
     endLoad(false, t("failColon") + (e && e.message ? e.message : e));
   } finally { btn.disabled = false; btn.textContent = t("close"); }
@@ -2055,18 +2057,18 @@ function grecParse(line) {
 function grecQualityText(q) {
   if (!q) return t("sampleNormal");
   const a = [];
-  if (q & 1) a.push("温度/传感器异常");
-  if (q & 2) a.push("写入或冲突");
-  if (q & 4) a.push("充电");
-  if (q & 8) a.push("无帧率");
-  if (q & 16) a.push("旧口径/混合来源");
-  if (q & 32) a.push("控制器已失效");
-  return a.join("、") + "（A/B 需谨慎）";
+  if (q & 1) a.push(ui("温度/传感器异常"));
+  if (q & 2) a.push(ui("写入或冲突"));
+  if (q & 4) a.push(ui("充电"));
+  if (q & 8) a.push(ui("无帧率"));
+  if (q & 16) a.push(ui("旧口径/混合来源"));
+  if (q & 32) a.push(ui("控制器已失效"));
+  return a.join("、") + ui("（A/B 需谨慎）");
 }
 
 function grecDur(s) {
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
-  return h ? h + " 小时 " + m + " 分" : (m ? m + " 分 " + (s % 60) + " 秒" : s + " 秒");
+  return h ? h + ui(" 小时 ") + m + ui(" 分") : (m ? m + ui(" 分 ") + (s % 60) + ui(" 秒") : s + ui(" 秒"));
 }
 function grecTime(t) {
   const d = new Date(t * 1000), p = n => String(n).padStart(2, "0");
@@ -2115,13 +2117,13 @@ async function loadGameRec() {
   // 状态行
   const dot = !grecEnabled ? "off" : (kv.RUNNING === "1" ? "on" : "warn");
   setDot("grecDot", dot);
-  let state, sub = "共 " + (kv.COUNT || 0) + t("sessions");
+  let state, sub = ui("共 ") + (kv.COUNT || 0) + t("sessions");
   if (!grecEnabled) state = t("disabled");
   else if (kv.RUNNING !== "1") state = t("daemonNotRunning");
   else if (kv.CUR) {
     const [p, t0] = kv.CUR.split("|");
     state = t("recording") + grecName(p);
-    sub = "已开始 " + grecDur(Math.max(0, (+kv.NOW || 0) - (+t0 || 0))) + " · " + sub;
+    sub = ui("已开始 ") + grecDur(Math.max(0, (+kv.NOW || 0) - (+t0 || 0))) + " · " + sub;
   } else state = t("standby");
   document.getElementById("grecState").textContent = state;
   document.getElementById("grecSub").textContent = sub;
@@ -2132,7 +2134,7 @@ async function loadGameRec() {
   // 列表
   const host = document.getElementById("grecList");
   host.innerHTML = "";
-  if (!recs.length) { host.innerHTML = '<div class="empty">还没有记录，玩一局（超过 30 秒）再来看</div>'; }
+  if (!recs.length) { host.innerHTML = ui('<div class="empty">还没有记录，玩一局（超过 30 秒）再来看</div>'); }
   for (const x of recs) {
     const row = document.createElement("div");
     row.className = "row"; row.style.cssText = "cursor:default;display:block";
@@ -2141,23 +2143,23 @@ async function loadGameRec() {
     // 有对局段（最高刷新率档位）数据时以它为主：游戏大厅常跑 60Hz，整局平均会被拉低，和游戏内显示对不上
     const seg = x.havg10 != null;
     const fps = seg
-      ? { title: "对局 " + x.hz + "Hz", avg: f1(x.havg10), p1: n(x.hp1), min: n(x.hmin), max: n(x.hmax) }
-      : { title: "整局", avg: f1(x.favg10), p1: n(x.p1), min: n(x.fmin), max: n(x.fmax) };
+      ? { title: ui("对局 ") + x.hz + "Hz", avg: f1(x.havg10), p1: n(x.hp1), min: n(x.hmin), max: n(x.hmax) }
+      : { title: ui("整局"), avg: f1(x.favg10), p1: n(x.p1), min: n(x.fmin), max: n(x.fmax) };
     const segNote = seg
-      ? ("对局 " + grecDur(x.hdur) + t("fullAvg") + f1(x.favg10) + (x.idle ? t("idleScreen") + grecDur(x.idle) + "（不计入）" : ""))
-      : (x.v === "v1" ? "旧版记录：含加载/结算等静止画面，帧率偏低" : (x.idle ? "画面静止 " + grecDur(x.idle) + "（不计入）" : ""));
+      ? (ui("对局 ") + grecDur(x.hdur) + t("fullAvg") + f1(x.favg10) + (x.idle ? t("idleScreen") + grecDur(x.idle) + ui("（不计入）") : ""))
+      : (x.v === "v1" ? ui("旧版记录：含加载/结算等静止画面，帧率偏低") : (x.idle ? ui("画面静止 ") + grecDur(x.idle) + ui("（不计入）") : ""));
     // 耗电照实显示；插着线时掉电会偏少，加备注
     const drop = (x.bat0 != null && x.bat1 != null) ? x.bat0 - x.bat1 : null;
     const bat = drop == null ? "—"
-      : (drop >= 0 ? "掉电 " + drop + "%" : "充入 " + (-drop) + "%") + (x.chg ? "（期间连着充电）" : "");
+      : (drop >= 0 ? ui("掉电 ") + drop + "%" : ui("充入 ") + (-drop) + "%") + (x.chg ? ui("（期间连着充电）") : "");
     const tmax = x.tmax == null ? "—" : (x.tmax / 1000).toFixed(1) + "°C";
     const th = grecThFor(x.pkg);
     const hot = x.tmax != null && x.tmax >= th;
     // 卡顿：对局段里低于刷新率 90% 的秒数
     const jank = x.jank == null ? "" :
-      (x.jank === 0 ? "无卡顿（全程 ≥ " + Math.round(x.hz * 0.9) + t("frames")
-        : "卡顿 " + grecDur(x.jank) + (x.hdur ? "（占 " + (x.jank * 100 / x.hdur).toFixed(1) + "%）" : "") +
-          t("longestStreak") + x.jmax + " 秒");
+      (x.jank === 0 ? ui("无卡顿（全程 ≥ ") + Math.round(x.hz * 0.9) + t("frames")
+        : ui("卡顿 ") + grecDur(x.jank) + (x.hdur ? ui("（占 ") + (x.jank * 100 / x.hdur).toFixed(1) + "%）" : "") +
+          t("longestStreak") + x.jmax + ui(" 秒"));
     row.innerHTML =
       '<div style="display:flex;align-items:baseline;gap:8px">' +
         '<div class="name" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(grecName(x.pkg)) + '</div>' +
@@ -2165,29 +2167,29 @@ async function loadGameRec() {
       '</div>' +
       // 帧率一行：左边大号平均帧率，右边三个小数字。原来 4 列每格只有 83px，标签被挤成 2~4 行
       '<div class="gfps">' +
-        '<div class="gavg"><b>' + fps.avg + '</b><span>' + esc(fps.title) + ' 平均帧率</span></div>' +
+        '<div class="gavg"><b>' + fps.avg + '</b><span>' + esc(fps.title) + ui(' 平均帧率</span></div>') +
         '<div class="gsm"><b>' + fps.p1 + '</b><span>1% Low</span></div>' +
-        '<div class="gsm"><b>' + fps.min + '</b><span>最低</span></div>' +
-        '<div class="gsm"><b>' + fps.max + '</b><span>最高</span></div>' +
+        '<div class="gsm"><b>' + fps.min + ui('</b><span>最低</span></div>') +
+        '<div class="gsm"><b>' + fps.max + ui('</b><span>最高</span></div>') +
       '</div>' +
       '<div class="grid4" style="margin-top:7px">' +
-        '<div><div class="k">大核 均 / 峰</div><div class="v">' + ghz(x.bavg) + " / " + ghz(x.bmax) + '</div></div>' +
-        '<div><div class="k">GPU 均 / 峰</div><div class="v">' + (x.gavg == null ? "—" : x.gavg + " / " + x.gmax + " MHz") + '</div></div>' +
-        '<div><div class="k">中核 均</div><div class="v">' + ghz(x.mavg) + '</div></div>' +
+        ui('<div><div class="k">大核 均 / 峰</div><div class="v">') + ghz(x.bavg) + " / " + ghz(x.bmax) + '</div></div>' +
+        ui('<div><div class="k">GPU 均 / 峰</div><div class="v">') + (x.gavg == null ? "—" : x.gavg + " / " + x.gmax + " MHz") + '</div></div>' +
+        ui('<div><div class="k">中核 均</div><div class="v">') + ghz(x.mavg) + '</div></div>' +
         '<div><div class="k">' + (x.v === "v4" && !(x.quality_flags & 48) ? t("perfActive") : t("oldMixed")) + '</div><div class="v">' + (x.unl == null ? "—" : x.unl + "%") + '</div></div>' +
       '</div>' +
       (x.v === "v4" ? '<div class="desc" style="margin-top:6px">' +
-        esc("日常策略 " + (x.daily_pct == null ? "—" : x.daily_pct + "%") +
+        esc(ui("日常策略 ") + (x.daily_pct == null ? "—" : x.daily_pct + "%") +
           t("threadAff") + (x.aff_pct == null ? "—" : x.aff_pct + "%") +
-          (x.unl != null && x.unl < 95 ? t("thermalDown") + (100 - x.unl) + "%（温度高时主动降频，防掉帧变暗）" : "") +
+          (x.unl != null && x.unl < 95 ? t("thermalDown") + (100 - x.unl) + ui("%（温度高时主动降频，防掉帧变暗）") : "") +
           (x.quality_flags ? " · " + grecQualityText(x.quality_flags) : t("sampleOk"))) + '</div>' : '') +
       (segNote ? '<div class="desc" style="margin-top:6px">' + esc(segNote) + '</div>' : '') +
       (jank ? '<div class="desc" style="margin-top:3px">' + esc(jank) + '</div>' : '') +
       '<div class="desc" style="margin-top:3px">机身最高 <b style="color:' + (hot ? "var(--warn)" : "inherit") + '">' + tmax + '</b>' +
-        (hot ? "（触及温控阈值）" : "") + " · " + esc(bat) + '</div>' +
+        (hot ? ui("（触及温控阈值）") : "") + " · " + esc(bat) + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:8px">' +
-        (x.curve ? '<button class="sbtn" data-act="curve">曲线</button>' : '') +
-        '<button class="sbtn" data-act="temp">温度阈值：' + (grecGameTemp[x.pkg] ? (grecThFor(x.pkg) / 1000).toFixed(1) + "°C" : t("followGlobal")) + '</button>' +
+        (x.curve ? ui('<button class="sbtn" data-act="curve">曲线</button>') : '') +
+        ui('<button class="sbtn" data-act="temp">温度阈值：') + (grecGameTemp[x.pkg] ? (grecThFor(x.pkg) / 1000).toFixed(1) + "°C" : t("followGlobal")) + '</button>' +
       '</div>' +
       '<div class="grec-curve"></div>';
     const cbtn = row.querySelector('[data-act="curve"]');
@@ -2196,14 +2198,14 @@ async function loadGameRec() {
     host.appendChild(row);
   }
   document.getElementById("grecPanel").classList.remove("fn-loading");
-  setFuncSum("grec", !grecEnabled ? t("disabled") : (kv.CUR ? "记录中…" : (kv.COUNT || 0) + " 局"), !grecEnabled ? "" : (kv.RUNNING === "1" ? "on" : "warn"));
+  setFuncSum("grec", !grecEnabled ? t("disabled") : (kv.CUR ? ui("记录中…") : (kv.COUNT || 0) + ui(" 局")), !grecEnabled ? "" : (kv.RUNNING === "1" ? "on" : "warn"));
 }
 
 // 曲线：帧率（实线，左轴 0~刷新率）+ 机身温度（虚线，右轴）。每点 = 10 秒。
 // csv 行：平均帧率×10,最低帧率,温度(0.1°C),大核MHz
 function grecCurveSvg(csv, hz, th) {
   const pts = csv.trim().split("\n").map(l => l.split(",").map(v => v === "" ? null : +v));
-  if (pts.length < 2) return '<div class="desc">数据点太少，玩久一点再看</div>';
+  if (pts.length < 2) return ui('<div class="desc">数据点太少，玩久一点再看</div>');
   const W = 320, H = 120, n = pts.length;
   const fTop = Math.max(hz || 0, ...pts.map(p => (p[0] || 0) / 10)) || 60;
   const ts = pts.map(p => p[2]).filter(v => v != null);
@@ -2224,18 +2226,18 @@ function grecCurveSvg(csv, hz, th) {
     '<path d="' + line(p => p[0], yF) + '" fill="none" stroke="var(--accent)" stroke-width="1.5"/>' +
     '</svg>' +
     '<div class="desc" style="display:flex;justify-content:space-between;margin-top:3px">' +
-      '<span><b style="color:var(--accent)">━</b> 帧率（0~' + Math.round(fTop) + '）</span>' +
-      '<span><b style="color:var(--warn)">┅</b> 机身 ' + (Math.min(...ts) / 10).toFixed(1) + '~' + (Math.max(...ts) / 10).toFixed(1) + '°C</span>' +
-      '<span>约 ' + mins + ' 分钟</span></div>';
+      ui('<span><b style="color:var(--accent)">━</b> 帧率（0~') + Math.round(fTop) + '）</span>' +
+      ui('<span><b style="color:var(--warn)">┅</b> 机身 ') + (Math.min(...ts) / 10).toFixed(1) + '~' + (Math.max(...ts) / 10).toFixed(1) + '°C</span>' +
+      ui('<span>约 ') + mins + ui(' 分钟</span></div>');
 }
 
 async function grecToggleCurve(x, box) {
   if (box.dataset.open) { box.innerHTML = ""; delete box.dataset.open; return; }
   box.dataset.open = "1";
-  box.innerHTML = '<div class="desc" style="margin-top:6px">读取中…</div>';
+  box.innerHTML = ui('<div class="desc" style="margin-top:6px">读取中…</div>');
   const r = await exec('sh "' + MODDIR + '/gamerec.sh" curve ' + Number(x.start));
   const th = grecThFor(x.pkg) / 1000;
-  box.innerHTML = (r.stdout || "").trim() ? grecCurveSvg(r.stdout, x.hz, th) : '<div class="desc">没有曲线数据</div>';
+  box.innerHTML = (r.stdout || "").trim() ? grecCurveSvg(r.stdout, x.hz, th) : ui('<div class="desc">没有曲线数据</div>');
 }
 
 // 按游戏设置温度阈值。
@@ -2251,24 +2253,24 @@ async function grecEditTemp(pkg) {
   let curAbs = null;
   if (curD) curAbs = (curD >= 45000 && curD <= 65000) ? curD : (b + curD);
   const v = prompt(
-    grecName(pkg) + " 的温度阈值\n" +
-    "当前保护温区是" + (isCpu ? "CPU 结温" : "机身/外壳") + "，全局阈值 " + (b / 1000).toFixed(1) + "°C\n" +
-    "填绝对值（" + lo + "~" + hi + "°C），留空 = 跟随全局",
+    grecName(pkg) + ui(" 的温度阈值\n") +
+    ui("当前保护温区是") + (isCpu ? ui("CPU 结温") : ui("机身/外壳")) + ui("，全局阈值 ") + (b / 1000).toFixed(1) + "°C\n" +
+    ui("填绝对值（") + lo + "~" + hi + ui("°C），留空 = 跟随全局"),
     curAbs ? (curAbs / 1000).toFixed(1) : "");
   if (v === null) return;
   const s = v.trim();
-  if (s === "") { await grecCmd("gametemp " + pkg + " del", "正在恢复为全局阈值…"); return; }
+  if (s === "") { await grecCmd("gametemp " + pkg + " del", ui("正在恢复为全局阈值…")); return; }
   const c = parseFloat(s);
-  if (!(c >= lo && c <= hi)) { toast("请输入 " + lo + "~" + hi + " 之间的数字"); return; }
+  if (!(c >= lo && c <= hi)) { toast(ui("请输入 ") + lo + "~" + hi + ui(" 之间的数字")); return; }
   const abs = Math.round(c * 1000);
   if (c > b / 1000 &&
-      !confirm("阈值 " + c.toFixed(1) + "°C 高于全局 " + (b / 1000).toFixed(1) +
-               "°C。\n放宽温控会更热、更耗电，长时间高负载有风险。\n\n确定吗？")) return;
+      !confirm(ui("阈值 ") + c.toFixed(1) + ui("°C 高于全局 ") + (b / 1000).toFixed(1) +
+               ui("°C。\n放宽温控会更热、更耗电，长时间高负载有风险。\n\n确定吗？"))) return;
   // 存差值：正=比全局宽松，负=比全局严格。范围限制在 gamerec.sh 接受的 -20000~15000。
   let d = abs - b;
   if (d > 15000) d = 15000;
   if (d < -20000) d = -20000;
-  await grecCmd("gametemp " + pkg + " " + d, "正在保存…");
+  await grecCmd("gametemp " + pkg + " " + d, ui("正在保存…"));
 }
 
 async function grecCmd(arg, msg) {
@@ -2283,13 +2285,13 @@ let cleanLoaded = false, cleanLastSnap = "";
 
 /* 云控残留清理 UI：并入「云控与遥测」明细面板底部（由 buildSheetBody 注入） */
 window.CLOUDCLEAN_HTML =
-  '<div style="font-weight:600;color:var(--fg);margin-bottom:6px">云控残留清理</div>' +
-  '<div style="margin-bottom:8px">清理云控在本地留下的旧策略文件。<b>清理前会自动备份</b>，可一键回滚；不碰账号/支付/游戏联运。</div>' +
-  '<div id="cleanList"><div class="empty">点「重新读取」以查看残留</div></div>' +
+  ui('<div style="font-weight:600;color:var(--fg);margin-bottom:6px">云控残留清理</div>') +
+  ui('<div style="margin-bottom:8px">清理云控在本地留下的旧策略文件。<b>清理前会自动备份</b>，可一键回滚；不碰账号/支付/游戏联运。</div>') +
+  ui('<div id="cleanList"><div class="empty">点「重新读取」以查看残留</div></div>') +
   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
-  '<button class="primary" id="cleanRun" style="padding:8px 12px">备份并清理</button>' +
-  '<button id="cleanRestore" style="padding:8px 12px">回滚最近一次</button>' +
-  '<button id="cleanRefresh" style="padding:8px 12px">重新读取</button></div>' +
+  ui('<button class="primary" id="cleanRun" style="padding:8px 12px">备份并清理</button>') +
+  ui('<button id="cleanRestore" style="padding:8px 12px">回滚最近一次</button>') +
+  ui('<button id="cleanRefresh" style="padding:8px 12px">重新读取</button></div>') +
   '<div id="cleanSnaps" style="margin-top:6px;font-size:12px">—</div>';
 window.bindCloudClean = function () {
   const r = document.getElementById("cleanRun");
@@ -2302,7 +2304,7 @@ window.bindCloudClean = function () {
 
 async function loadClean() {
   const host = document.getElementById("cleanList");
-  host.innerHTML = '<div class="empty">读取中…</div>';
+  host.innerHTML = ui('<div class="empty">读取中…</div>');
   await paint();
   const r = await exec('sh "' + MODDIR + '/cloudclean.sh" status');
   const out = r.stdout || "";
@@ -2327,7 +2329,7 @@ async function loadClean() {
     ? latestLn.split("：")[1].trim()
     : (snaps.length ? snaps[snaps.length - 1].trim().split(/\s+/)[0] : "");
   document.getElementById("cleanSnaps").textContent =
-    cleanLastSnap ? (t("latestSnapshot") + cleanLastSnap + "（共 " + snaps.length + " 个）")
+    cleanLastSnap ? (t("latestSnapshot") + cleanLastSnap + ui("（共 ") + snaps.length + ui(" 个）"))
                   : t("noSnapshot");
 }
 
@@ -2335,7 +2337,7 @@ function renderClean(items) {
   const host = document.getElementById("cleanList");
   if (!host) return;
   const n = items.length;
-  if (!n) { host.innerHTML = '<div class="empty">没有残留，无需清理。</div>'; return; }
+  if (!n) { host.innerHTML = ui('<div class="empty">没有残留，无需清理。</div>'); return; }
   host.innerHTML = "";
   for (const it of items) {
     const row = document.createElement("div");
@@ -2351,8 +2353,8 @@ async function cleanRun() {
   if (!confirm(t("cleanConfirm"))) return;
   btn.disabled = true; btn.textContent = t("cleaning");
   try {
-    showLoad("正在备份并清理云控残留…");
-    setStep("备份 → 校验 → 停止宿主 → 删除");
+    showLoad(ui("正在备份并清理云控残留…"));
+    setStep(ui("备份 → 校验 → 停止宿主 → 删除"));
     await paint();
     const r = await exec('sh "' + MODDIR + '/cloudclean.sh" clean');
     const out = r.stdout || "";
@@ -2360,10 +2362,10 @@ async function cleanRun() {
     const m = out.match(/删除 (\d+) 个，失败 (\d+) 个/);
     if (m) {
       cleanLastSnap = (out.match(/快照保留在：(\S+)/) || [])[1] || cleanLastSnap;
-      endLoad(true, "已清理 " + m[1] + " 个" + (+m[2] ? "（失败 " + m[2] + "）" : ""));
+      endLoad(true, ui("已清理 ") + m[1] + ui(" 个") + (+m[2] ? ui("（失败 ") + m[2] + "）" : ""));
       toast(t("cleanedWithSnapshot"));
     } else {
-      endLoad(false, "清理未完成（详见日志）");
+      endLoad(false, ui("清理未完成（详见日志）"));
     }
   } catch (e) {
     endLoad(false, t("failColon") + (e && e.message ? e.message : e));
@@ -2377,15 +2379,15 @@ async function cleanRestore() {
   if (!confirm(t("rollbackConfirm"))) return;
   btn.disabled = true; btn.textContent = t("rollingBack");
   try {
-    showLoad("正在回滚云控残留…");
-    setStep("校验快照 → 停止宿主 → 还原");
+    showLoad(ui("正在回滚云控残留…"));
+    setStep(ui("校验快照 → 停止宿主 → 还原"));
     await paint();
     const r = await exec('sh "' + MODDIR + '/cloudclean.sh" restore 2>&1');
     const out = r.stdout || "";
     await loadClean().catch(() => {});
     const m = out.match(/还原 (\d+) 个，异常 (\d+) 个/);
-    if (m) { endLoad(true, "已还原 " + m[1] + " 个"); toast(t("rolledBack")); }
-    else { endLoad(false, "回滚未完成（详见日志）"); }
+    if (m) { endLoad(true, ui("已还原 ") + m[1] + ui(" 个")); toast(t("rolledBack")); }
+    else { endLoad(false, ui("回滚未完成（详见日志）")); }
   } catch (e) {
     endLoad(false, t("failColon") + (e && e.message ? e.message : e));
   } finally {
@@ -2401,10 +2403,10 @@ async function cleanRestore() {
     await loadSelection();
     render();
     document.getElementById("sub").textContent =
-      t("installed") + installed.size + t("pkgsDisabled") + disabled.size + " 个";
+      t("installed") + installed.size + t("pkgsDisabled") + disabled.size + ui(" 个");
   } catch (e) {
     document.getElementById("groups").innerHTML =
-      '<div class="loading">读取失败：' + esc(e && e.message ? e.message : e) + '</div>';
+      ui('<div class="loading">读取失败：') + esc(e && e.message ? e.message : e) + '</div>';
   }
   document.getElementById("apply").addEventListener("click", apply);
   document.getElementById("reset").addEventListener("click", reset);
@@ -2512,7 +2514,7 @@ async function cleanRestore() {
   document.getElementById("cpulPresetGpu").addEventListener("click", () => {
     cpulSweet = 1; cpulDispGuard = 1; cpulGuard = 0; cpulCap = "off";
     cpulSyncHeat(); updateCpulBtn();
-    toast("GPU 型游戏预设已选（保存并开启后生效）");
+    toast(ui("GPU 型游戏预设已选（保存并开启后生效）"));
   });
   document.getElementById("cpulPresetOff").addEventListener("click", () => {
     cpulSweet = 0; cpulGuard = 0; cpulDispGuard = 0; cpulCap = "off";
@@ -2544,13 +2546,12 @@ async function cleanRestore() {
   // 游戏记录
   document.getElementById("grecRefresh").addEventListener("click", () => { loadGameRec().catch(() => {}); });
   document.getElementById("grecToggle").addEventListener("click", () =>
-    grecCmd(grecEnabled ? "off" : "on", grecEnabled ? "正在关闭游戏记录…" : "正在开启游戏记录…"));
+    grecCmd(grecEnabled ? "off" : "on", grecEnabled ? ui("正在关闭游戏记录…") : ui("正在开启游戏记录…")));
   document.getElementById("grecClear").addEventListener("click", () => {
     if (!confirm(t("clearConfirm"))) return;
-    grecCmd("clear", "正在清空…");
+    grecCmd("clear", ui("正在清空…"));
   });
-  document.getElementById("grecUndo").addEventListener("click", () => grecCmd("undo", "正在恢复…"));
+  document.getElementById("grecUndo").addEventListener("click", () => grecCmd("undo", ui("正在恢复…")));
   renderFuncGrid();
   loadFuncSums().catch(() => {});
 })();
-applyLang();
