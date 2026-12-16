@@ -390,7 +390,7 @@ async function runTool(id) {
       ui("注意：开发者模式关着时，设置里看不到 USB 调试开关，「撤销 USB 调试授权」的入口也会隐藏。\n") +
       ui("临时 root：重启后要等重新获取 root、模块启动后才会生效。\n\n确定开启吗？"))) return;
     const r = await exec('sh "' + MODDIR + '/adbkeep.sh" ' + (adbKeepOn ? "off" : "on"));
-    toast((r.stdout || "").trim() || t("done"));
+    toast(shellUi((r.stdout || "").trim()) || t("done"));
     await adbKeepLoad().catch(() => {});
   } else if (id === "wifi") {
     if (!wifiKeepOn && !confirm(ui("开启后，只要手机连着 Wi-Fi，模块就保持无线调试打开（每 15 秒检查一次）。\n\n") +
@@ -399,7 +399,7 @@ async function runTool(id) {
       ui("· 每次打开端口都会变，这里会显示当前的 IP:端口。\n") +
       ui("· 公共 Wi-Fi 下不建议开。\n\n确定开启吗？"))) return;
     const r = await exec('sh "' + MODDIR + '/adbkeep.sh" ' + (wifiKeepOn ? "wifi-off" : "wifi-on"));
-    toast((r.stdout || "").trim() || t("done"));
+    toast(shellUi((r.stdout || "").trim()) || t("done"));
     await adbKeepLoad().catch(() => {});
   } else if (id === "restore") {
     if (!confirm(t("restoreAllConfirm"))) return;
@@ -409,7 +409,7 @@ async function runTool(id) {
     const out = (r.stdout || "").trim();
     const m = out.match(/启用 (\d+) 项/);
     endLoad(r.errno === 0, r.errno === 0 ? (ui("已撤销（启用 ") + (m ? m[1] : "?") + t("items")) : t("undoFailed"));
-    if (r.errno === 0) alert(out.split("\n").filter(l => !/^  已启用/.test(l)).join("\n"));
+    if (r.errno === 0) alert(shellUi(out.split("\n").filter(l => !/^  已启用/.test(l)).join("\n")));
     location.reload();
   }
 }
@@ -718,7 +718,7 @@ function renderFuncGrid() {
     cap.innerHTML =
       '<div class="ctop"><span class="cdot"></span><span class="ctitle">' + esc(f.title) + '</span></div>' +
       '<div class="cdesc">' + esc(f.desc) + '</div>' +
-      '<div class="cfoot"><span class="ccount" id="funcSum_' + f.id + '">查看 ›</span></div>';
+      '<div class="cfoot"><span class="ccount" id="funcSum_' + f.id + '">' + ui("查看 ›") + '</span></div>';
     cap.addEventListener("click", () => openFnPanel(f.id));
     host.appendChild(cap);
   }
@@ -764,7 +764,7 @@ async function openFnPanel(id) {
 /* 应用选择器（指定应用模式） */
 // 动态 label 优先（dumpsys 最近任务里取到的真实应用名），其次内置映射表，最后回退包名
 let dynLabels = {};
-function appName(p) { return dynLabels[p] || APP_NAMES[p] || p; }
+function appName(p) { return dynLabels[p] || localizedAppName(APP_NAMES[p] || p); }
 
 async function openAppPicker() {
   // 先把当前功能面板元素归还（否则清空 sheetBody 会把它丢掉）
@@ -1335,7 +1335,7 @@ function renderDetail() {
           const r = await exec('sh "' + MODDIR + '/mem.sh" limit ' + it.pid);
           bar.remove();
           await loadMemDetail();
-          toast((r.stdout || "").trim().split("\n")[0] || ui("已限制"));
+          toast(shellUi((r.stdout || "").trim().split("\n")[0]) || ui("已限制"));
         });
         const auto = document.createElement("button");
         auto.className = "sbtn"; auto.textContent = t("autoLimitLater");
@@ -1348,7 +1348,7 @@ function renderDetail() {
           const rule = out.find(x => x.startsWith("RULE="));
           bar.remove();
           await loadMemDetail();
-          toast(rule ? (ui("已自动限制：") + rule.slice(5)) : (out[0] || ui("已保存规则")));
+          toast(rule ? (ui("已自动限制：") + rule.slice(5)) : (shellUi(out[0]) || ui("已保存规则")));
         });
         const unl = document.createElement("button");
         unl.className = "sbtn"; unl.textContent = t("unlimit");
@@ -1357,7 +1357,7 @@ function renderDetail() {
           const r = await exec('sh "' + MODDIR + '/mem.sh" unlimit ' + it.pid);
           bar.remove();
           await loadMemDetail();
-          toast((r.stdout || "").trim().split("\n")[0] || t("processed"));
+          toast(shellUi((r.stdout || "").trim().split("\n")[0]) || t("processed"));
         });
         const cancel = document.createElement("button");
         cancel.className = "sbtn"; cancel.textContent = t("cancel");
@@ -1369,12 +1369,12 @@ function renderDetail() {
       btn.className = "sbtn";
       btn.textContent = t("stop");
       btn.addEventListener("click", async () => {
-        if (!confirm(ui("停止脚本进程 PID ") + it.pid + "？\n\n" + it.k)) return;
+        if (!confirm(ui("停止脚本进程 PID ") + it.pid + ui("？\n\n") + it.k)) return;
         btn.disabled = true; btn.textContent = "…";
         const r = await exec('sh "' + MODDIR + '/mem.sh" killpid ' + it.pid);
         await loadMemDetail();
         await loadMemOverview();
-        toast((r.stdout || "").trim() || t("stopped"));
+        toast(shellUi((r.stdout || "").trim()) || t("stopped"));
       });
       acts.appendChild(lim); acts.appendChild(btn);
       row.appendChild(b); row.appendChild(v); row.appendChild(acts);
@@ -1409,7 +1409,7 @@ function renderDetail() {
         btn.disabled = true; btn.textContent = "…";
         const r = await exec('sh "' + MODDIR + '/mem.sh" rule del ' + (idx + 1));
         await loadMemDetail();
-        toast((r.stdout || "").trim().split("\n")[0] || t("deleted"));
+        toast(shellUi((r.stdout || "").trim().split("\n")[0]) || t("deleted"));
       });
       row.appendChild(b); row.appendChild(btn);
       host.appendChild(row);
@@ -1824,7 +1824,7 @@ function renderCpul(st) {
     smartText = ui("非游戏状态，正在限制 CPU 最高频率");
   } else if (smartState === "PERF" && !perfVerified && cpulSmartEnable) {
     setDot("cpulDot", "warn"); document.getElementById("cpulState").textContent = t("perfNotActive");
-    smartText = smartError || ui("频率设置未能生效，保持系统调度并自动重试");
+    smartText = shellUi(smartError) || ui("频率设置未能生效，保持系统调度并自动重试");
   } else if (unlocked && capped && shouldBeHot) {
     setDot("cpulDot", "warn"); document.getElementById("cpulState").textContent = t("notFullFreq");
   } else if (unlocked) {
@@ -1834,7 +1834,7 @@ function renderCpul(st) {
       smartReason === "no_verified_daily" ? ui("日常系统调度") : (hint || ui("待命（条件未满足）"));
   }
   if (affVerified) smartText = (smartText ? smartText + " · " : "") + ui("线程优化已生效");
-  if (smartError && smartReason !== "daily_conflict") smartText = (smartText ? smartText + " · " : "") + smartError;
+  if (smartError && smartReason !== "daily_conflict") smartText = (smartText ? smartText + " · " : "") + shellUi(smartError);
   document.getElementById("cpulSmartInfo").textContent = smartText ||
     t("threadRuleNote");
   cpulSyncSmart();
@@ -1850,7 +1850,7 @@ function renderCpul(st) {
   const topTxt = big ? ui("出厂大核上限 ") + (big / 1000).toFixed(0) + " MHz"
     : (topCore ? ui("最大簇 ") + MHz(topCore.max) + " / " + MHz(topCore.hw) + " MHz" : "");
   document.getElementById("cpulInfo").textContent = [
-    ui("前台游戏：") + (fgName && fgName !== ui("无") ? grecName(fgName) : ui("无")),
+    ui("前台游戏：") + (fgName && fgName !== "无" ? grecName(fgName) : ui("无")),
     ui("游戏场景限频：") + (gameOff ? ui("已解除") : ui("系统控制")),
     topTxt,
     // 只在「本应满频」且中大核未达上限时提示；小核不参与。
@@ -1973,7 +1973,7 @@ async function cpulWriteConf(mode, opts) {
     : (mode === "apps" ? (ui("指定应用 ") + cpulApps.length + ui(" 个")) : ui("全局"));
   const err = lastErr;
   const pending = !applied;
-  endLoad(!err && !pending, err ? (ui("配置已保存，但节点未完全生效：") + err) :
+  endLoad(!err && !pending, err ? (ui("配置已保存，但节点未完全生效：") + shellUi(err)) :
     (pending ? ui("已保存，等待守护应用") :
       (ui("已应用（") + (v/1000).toFixed(1) + " / " + (vc/1000).toFixed(1) + "°C · " + modeName + "）")));
   toast(err ? ui("配置已保存，实际状态请查看面板") : (pending ? ui("已保存，待应用") : ui("配置已应用")));
@@ -2185,7 +2185,7 @@ async function loadGameRec() {
           (x.quality_flags ? " · " + grecQualityText(x.quality_flags) : t("sampleOk"))) + '</div>' : '') +
       (segNote ? '<div class="desc" style="margin-top:6px">' + esc(segNote) + '</div>' : '') +
       (jank ? '<div class="desc" style="margin-top:3px">' + esc(jank) + '</div>' : '') +
-      '<div class="desc" style="margin-top:3px">机身最高 <b style="color:' + (hot ? "var(--warn)" : "inherit") + '">' + tmax + '</b>' +
+      '<div class="desc" style="margin-top:3px">' + ui("机身最高 ") + '<b style="color:' + (hot ? "var(--warn)" : "inherit") + '">' + tmax + '</b>' +
         (hot ? ui("（触及温控阈值）") : "") + " · " + esc(bat) + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:8px">' +
         (x.curve ? ui('<button class="sbtn" data-act="curve">曲线</button>') : '') +
@@ -2277,7 +2277,7 @@ async function grecCmd(arg, msg) {
   showLoad(msg); await paint();
   const r = await exec('sh "' + MODDIR + '/gamerec.sh" ' + arg);
   await loadGameRec().catch(() => {});
-  endLoad(r.errno === 0, (r.stdout || "").trim() || (r.errno === 0 ? t("done") : t("fail")));
+  endLoad(r.errno === 0, shellUi((r.stdout || "").trim()) || (r.errno === 0 ? t("done") : t("fail")));
 }
 
 /* ---------- 云控残留清理 ---------- */

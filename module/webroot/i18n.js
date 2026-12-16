@@ -2344,3 +2344,541 @@ function translatePanels() {
     if (translated !== trimmed) node.textContent = source.replace(trimmed, () => translated);
   }
 }
+
+const APP_NAME_TEXT = {
+  "抖音": [
+    "Douyin",
+    "Douyin"
+  ],
+  "抖音极速版": [
+    "Douyin Lite",
+    "Douyin Lite"
+  ],
+  "微信": [
+    "WeChat",
+    "WeChat"
+  ],
+  "王者荣耀": [
+    "Honor of Kings",
+    "Honor of Kings"
+  ],
+  "和平精英": [
+    "Game for Peace",
+    "Game for Peace"
+  ],
+  "和平精英(国际)": [
+    "PUBG Mobile",
+    "PUBG Mobile"
+  ],
+  "元梦之星": [
+    "DreamStar",
+    "DreamStar"
+  ],
+  "英雄联盟手游": [
+    "League of Legends: Wild Rift",
+    "League of Legends: Wild Rift"
+  ],
+  "原神": [
+    "Genshin Impact",
+    "Genshin Impact"
+  ],
+  "崩坏：星穹铁道": [
+    "Honkai: Star Rail",
+    "Honkai: Star Rail"
+  ],
+  "崩坏3": [
+    "Honkai Impact 3rd",
+    "Honkai Impact 3rd"
+  ],
+  "金铲铲之战": [
+    "Fight for the Golden Spatula",
+    "Fight for the Golden Spatula"
+  ],
+  "蛋仔派对": [
+    "Eggy Party",
+    "Eggy Party"
+  ],
+  "QQ音乐": [
+    "QQ Music",
+    "QQ Music"
+  ],
+  "网易云音乐": [
+    "NetEase Cloud Music",
+    "NetEase Cloud Music"
+  ],
+  "酷狗音乐": [
+    "KuGou Music",
+    "KuGou Music"
+  ],
+  "喜马拉雅": [
+    "Ximalaya",
+    "Ximalaya"
+  ],
+  "淘宝": [
+    "Taobao",
+    "Taobao"
+  ],
+  "天猫": [
+    "Tmall",
+    "Tmall"
+  ],
+  "京东": [
+    "JD.com",
+    "JD.com"
+  ],
+  "拼多多": [
+    "Pinduoduo",
+    "Pinduoduo"
+  ],
+  "闲鱼": [
+    "Xianyu",
+    "Xianyu"
+  ],
+  "支付宝": [
+    "Alipay",
+    "Alipay"
+  ],
+  "云闪付": [
+    "UnionPay",
+    "UnionPay"
+  ],
+  "高德地图": [
+    "AMap",
+    "AMap"
+  ],
+  "百度地图": [
+    "Baidu Maps",
+    "Baidu Maps"
+  ],
+  "铁路12306": [
+    "Railway 12306",
+    "Railway 12306"
+  ],
+  "滴滴出行": [
+    "DiDi",
+    "DiDi"
+  ],
+  "微博": [
+    "Weibo",
+    "Weibo"
+  ],
+  "知乎": [
+    "Zhihu",
+    "Zhihu"
+  ],
+  "小红书": [
+    "Xiaohongshu (RED)",
+    "Xiaohongshu (RED)"
+  ],
+  "哔哩哔哩": [
+    "Bilibili",
+    "Bilibili"
+  ],
+  "快手": [
+    "Kuaishou",
+    "Kuaishou"
+  ],
+  "快手极速版": [
+    "Kuaishou Lite",
+    "Kuaishou Lite"
+  ],
+  "腾讯视频": [
+    "Tencent Video",
+    "Tencent Video"
+  ],
+  "爱奇艺": [
+    "iQIYI",
+    "iQIYI"
+  ],
+  "优酷": [
+    "Youku",
+    "Youku"
+  ],
+  "芒果TV": [
+    "Mango TV",
+    "Mango TV"
+  ],
+  "斗鱼": [
+    "DouYu",
+    "DouYu"
+  ],
+  "全民K歌": [
+    "WeSing",
+    "WeSing"
+  ],
+  "番茄小说": [
+    "Tomato Novels",
+    "Tomato Novels"
+  ],
+  "起点读书": [
+    "Qidian Reader",
+    "Qidian Reader"
+  ],
+  "UC浏览器": [
+    "UC Browser",
+    "UC Браузер"
+  ],
+  "夸克": [
+    "Quark",
+    "Quark"
+  ],
+  "百度": [
+    "Baidu",
+    "Baidu"
+  ],
+  "QQ浏览器": [
+    "QQ Browser",
+    "QQ Браузер"
+  ],
+  "OPPO浏览器": [
+    "OPPO Browser",
+    "Браузер OPPO"
+  ],
+  "百度网盘": [
+    "Baidu Netdisk",
+    "Baidu Netdisk"
+  ],
+  "阿里云": [
+    "Alibaba Cloud",
+    "Alibaba Cloud"
+  ],
+  "盒马": [
+    "Freshippo",
+    "Freshippo"
+  ],
+  "美团": [
+    "Meituan",
+    "Meituan"
+  ],
+  "美团外卖": [
+    "Meituan Delivery",
+    "Meituan Delivery"
+  ],
+  "饿了么": [
+    "Ele.me",
+    "Ele.me"
+  ],
+  "大众点评": [
+    "Dianping",
+    "Dianping"
+  ],
+  "携程": [
+    "Ctrip",
+    "Ctrip"
+  ],
+  "去哪儿": [
+    "Qunar",
+    "Qunar"
+  ],
+  "飞猪": [
+    "Fliggy",
+    "Fliggy"
+  ],
+  "钉钉": [
+    "DingTalk",
+    "DingTalk"
+  ],
+  "企业微信": [
+    "WeCom",
+    "WeCom"
+  ],
+  "飞书": [
+    "Feishu",
+    "Feishu"
+  ],
+  "邮件": [
+    "Email",
+    "Почта"
+  ],
+  "微视": [
+    "Weishi",
+    "Weishi"
+  ],
+  "QQ同步助手": [
+    "QQ Sync Assistant",
+    "QQ Sync Assistant"
+  ],
+  "应用宝": [
+    "MyApp",
+    "MyApp"
+  ],
+  "OPPO软件商店": [
+    "OPPO App Market",
+    "Магазин приложений OPPO"
+  ],
+  "酷安": [
+    "Coolapk",
+    "Coolapk"
+  ],
+  "Ruru检测": [
+    "Ruru Detector",
+    "Ruru Detector"
+  ],
+  "相册": [
+    "Gallery",
+    "Галерея"
+  ],
+  "相机": [
+    "Camera",
+    "Камера"
+  ],
+  "主题商店": [
+    "Theme Store",
+    "Магазин тем"
+  ],
+  "录音机": [
+    "Recorder",
+    "Диктофон"
+  ],
+  "计算器": [
+    "Calculator",
+    "Калькулятор"
+  ],
+  "时钟": [
+    "Clock",
+    "Часы"
+  ],
+  "便签": [
+    "Notes",
+    "Заметки"
+  ],
+  "文件管理": [
+    "File Manager",
+    "Файловый менеджер"
+  ],
+  "指南针": [
+    "Compass",
+    "Компас"
+  ],
+  "日历": [
+    "Calendar",
+    "Календарь"
+  ],
+  "快捷指令": [
+    "Shortcuts",
+    "Быстрые команды"
+  ],
+  "百度输入法": [
+    "Baidu Keyboard",
+    "Клавиатура Baidu"
+  ],
+  "搜狗输入法": [
+    "Sogou Keyboard",
+    "Клавиатура Sogou"
+  ],
+  "讯飞输入法": [
+    "iFlytek Keyboard",
+    "Клавиатура iFlytek"
+  ],
+  "腾讯地图": [
+    "Tencent Maps",
+    "Карты Tencent"
+  ],
+  "腾讯WiFi管家": [
+    "Tencent Wi-Fi Manager",
+    "Tencent Wi-Fi Manager"
+  ],
+  "网易新闻": [
+    "NetEase News",
+    "NetEase News"
+  ],
+  "今日头条": [
+    "Toutiao",
+    "Toutiao"
+  ],
+  "腾讯新闻": [
+    "Tencent News",
+    "Tencent News"
+  ],
+  "新浪新闻": [
+    "Sina News",
+    "Sina News"
+  ],
+  "唯品会": [
+    "Vipshop",
+    "Vipshop"
+  ],
+  "考拉海购": [
+    "Kaola",
+    "Kaola"
+  ],
+  "趣看点": [
+    "Qukandian",
+    "Qukandian"
+  ],
+  "速卖通": [
+    "AliExpress",
+    "AliExpress"
+  ],
+  "书旗小说": [
+    "Shuqi Reader",
+    "Shuqi Reader"
+  ],
+  "起点": [
+    "Qidian",
+    "Qidian"
+  ],
+  "微信读书": [
+    "WeRead",
+    "WeRead"
+  ]
+};
+function localizedAppName(source) {
+  const pair = Object.prototype.hasOwnProperty.call(APP_NAME_TEXT, source) ? APP_NAME_TEXT[source] : null;
+  return currentLang === "zh" || !pair ? source : pair[currentLang === "ru" ? 1 : 0];
+}
+Object.assign(UI_TEXT, {
+  "查看 ›": [
+    "View ›",
+    "Открыть ›"
+  ],
+  "机身最高 ": [
+    "Peak skin temperature: ",
+    "Пик температуры корпуса: "
+  ],
+  "？\n\n": [
+    "?\n\n",
+    "?\n\n"
+  ]
+});
+
+// Human-readable shell messages are localized only after protocol parsing.
+const SHELL_UI = [
+  [
+    "^已开启保持 USB 调试（当前：(开|关)）$",
+    "Keep USB debugging enabled (currently $1)",
+    "Поддержание USB-отладки включено (сейчас $1)"
+  ],
+  [
+    "^已关闭。USB 调试保持当前状态，不再自动恢复。$",
+    "Disabled. USB debugging retains its current state and will no longer be restored automatically.",
+    "Отключено. Текущее состояние USB-отладки сохранится без автоматического восстановления."
+  ],
+  [
+    "^已关闭。无线调试保持当前状态，不再自动恢复。$",
+    "Disabled. Wireless debugging retains its current state and will no longer be restored automatically.",
+    "Отключено. Текущее состояние беспроводной отладки сохранится без автоматического восстановления."
+  ],
+  [
+    "^已限制 PID (\\d+) 及其现有子进程（后台 cpuset \\+ nice 19 \\+ ionice idle）$",
+    "Limited PID $1 and its existing children (background cpuset + nice 19 + ionice idle)",
+    "Ограничен PID $1 и его дочерние процессы (фоновый cpuset + nice 19 + ionice idle)"
+  ],
+  [
+    "^规则已存在：(.*)$",
+    "Rule already exists: $1",
+    "Правило уже существует: $1"
+  ],
+  [
+    "^已保存规则：(.*)$",
+    "Rule saved: $1",
+    "Правило сохранено: $1"
+  ],
+  [
+    "^已删除规则：(.*)$",
+    "Rule deleted: $1",
+    "Правило удалено: $1"
+  ],
+  [
+    "^该规则已限制的进程已恢复；此后启动的进程不再受限。$",
+    "Processes limited by this rule restored; future starts will not be limited.",
+    "Ограничения процессов по этому правилу сняты; новые запуски не ограничиваются."
+  ],
+  [
+    "^没有第 (\\d+) 条规则$",
+    "Rule $1 does not exist",
+    "Правило $1 отсутствует"
+  ],
+  [
+    "^路径不允许：只支持 /data、/sdcard、/storage，且排除 /data/adb、/data/data、/data/system$",
+    "Path not allowed: only /data, /sdcard and /storage, excluding /data/adb, /data/data and /data/system",
+    "Путь запрещён: только /data, /sdcard и /storage, кроме /data/adb, /data/data и /data/system"
+  ],
+  [
+    "^PID (\\d+) 不在限制台账里（可能未被本模块限制，或已恢复）$",
+    "PID $1 is not in the limit ledger (not limited or already restored)",
+    "PID $1 отсутствует в списке ограничений (не ограничен или уже восстановлен)"
+  ],
+  [
+    "^已恢复 PID (\\d+) 的调度限制$",
+    "Restored scheduling for PID $1",
+    "Планирование PID $1 восстановлено"
+  ],
+  [
+    "^已请求停止 (.*)（可能仍有常驻服务）$",
+    "Requested stop for $1 (resident services may remain)",
+    "Запрошена остановка $1 (постоянные службы могут остаться)"
+  ],
+  [
+    "^已停止 (.*)$",
+    "Stopped $1",
+    "Остановлен $1"
+  ],
+  [
+    "^没有记录$",
+    "No records",
+    "Нет записей"
+  ],
+  [
+    "^已恢复$",
+    "Restored",
+    "Восстановлено"
+  ],
+  [
+    "^没有可恢复的记录$",
+    "No records to restore",
+    "Нет записей для восстановления"
+  ],
+  [
+    "^=== 撤销模块全部改动 ===$",
+    "=== Revert all module changes ===",
+    "=== Отмена всех изменений модуля ==="
+  ],
+  [
+    "^  失败   (.*)$",
+    "  Failed   $1",
+    "  Ошибка   $1"
+  ],
+  [
+    "^启用 (\\d+) 项（未安装跳过 (\\d+) 项）$",
+    "Enabled $1 items (skipped $2 not installed)",
+    "Включено: $1 (пропущено неустановленных: $2)"
+  ],
+  [
+    "^拦截清单已清空，原清单备份在：(.*)$",
+    "Blocklist cleared; backup: $1",
+    "Список блокировки очищен; резервная копия: $1"
+  ],
+  [
+    "^完成。账号登录异常的话：打开 设置 → 账号，重新登录一次。$",
+    "Done. If account sign-in fails, open Settings → Accounts and sign in again.",
+    "Готово. При проблемах со входом откройте «Настройки → Аккаунты» и войдите повторно."
+  ],
+  [
+    "^部分资源恢复失败$",
+    "Some resources could not be restored",
+    "Не все ресурсы восстановлены"
+  ],
+  [
+    "^另一个温控管理操作正在执行，请稍后重试$",
+    "Another thermal management operation is running; retry later.",
+    "Выполняется другая операция термоуправления; повторите позже."
+  ]
+];
+function shellUi(source) {
+  if (currentLang === "zh" || !source) return source;
+  return source.split("\n").map(line => {
+    for (const [pattern, en, ru] of SHELL_UI) {
+      const re = new RegExp(pattern);
+      const match = line.match(re);
+      if (match) {
+        const format = currentLang === "ru" ? ru : en;
+        return format.replace(/\$(\d+)/g, (_, n) => {
+          const value = match[Number(n)] || "";
+          return value === "开" || value === "关" ? ui(value) : value;
+        });
+      }
+    }
+    return ui(line);
+  }).join("\n");
+}
