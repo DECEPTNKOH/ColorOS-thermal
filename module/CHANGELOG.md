@@ -1,176 +1,19 @@
-# 更新日志
+# Changelog
 
-## v01.7.77（2026-12-02）
-- **修复温控性能面板「卡、改动被刷新冲掉、保存迟迟不生效」**（PJA110 实测）：
-  - **打开面板不再整块变灰等 5 秒**：原来要等 `status` 跑完（本机实测 5 秒）才能操作。现在先读配置，控件立即可用；温度、频率等状态随后在后台补上（显示「读取中…」）。再次打开直接显示上次的状态，后台刷新。
-  - **自动刷新不再冲掉你的改动**：刷新状态要采样约 2 秒，原来在这段时间里点的开关、拖的滑杆，会在结果回来时被整体改回旧值；而且开关文字还停在你点的那一侧、只有保存按钮悄悄变回「已生效」——看着像保存了，其实没有。现在刷新在途期间的改动会保留，只更新状态区。
-  - **保存后约 1 秒生效**：原来点「保存并开启」后转圈 5 秒多，面板再变灰 5 秒，前后 10 秒以上。现在保存时会立即唤醒守护（不再等最多 5 秒的下一拍），界面用轻量查询确认已生效，全程面板可以操作。
-  - **状态读取提速**：采样、限频判定、存活检查改为内建读取，不再反复启动外部命令。完整 `status` 从 5.0 秒降到 2.9 秒，面板用的精简版 2.3 秒；输出格式不变，诊断报告不受影响。
-  - 自动刷新改为「上一次完成后再等 5 秒」，并且你正在操作面板时不发起。
-- **「运行」按钮不再猜测管理器有没有 WebUI**：有用户反馈，zip 安装后点「运行」，提示像「WebUI 已打开」，实际什么都没弹。原因是脚本只会重新拉起管理器首页（按钮本来就在管理器里，所以看不到变化），并不会打开 WebUI；而按包名猜测一旦猜错，没有 WebUI 的用户反而进不了数字菜单。现在不检测、不拉起，任何环境都直接显示状态和终端数字菜单。在管理器的「运行」窗口里不能输入，只显示菜单、不会卡住等待；要用菜单请在终端里执行 `su -c 'sh /data/adb/modules/oplus-cloud-block/action.sh'`。图形界面仍然在模块页面点「WebUI」。
+## v01.7.77 (2026-12-02)
+- **Fixed thermal performance panel issues (stuck, changes wiped by refresh, save not taking effect)** (tested on PJA110):
+  - **Panel no longer fully grays out for 5 seconds on open**: Previously had to wait for `status` to finish (5s on this device). Now reads config first so controls are immediately usable; temperature, frequency, etc. load in the background (shows "Reading..."). Reopening shows previous state instantly with background refresh.
+  - **Auto-refresh no longer overwrites your changes**: Refresh sampling takes ~2s. Previously, switches clicked or sliders dragged during this time were reset to old values when results returned. Switch text stayed on the clicked side while the save button quietly reverted to "Applied" — looked saved but wasn’t. Now changes made during refresh are preserved; only the status area updates.
+  - **Takes effect ~1 second after save**: Previously, after clicking "Save and Enable", spinner for 5+ seconds then panel grayed for another 5s (10+ seconds total). Now save immediately wakes the daemon (no longer waits up to 5s for next tick). UI uses lightweight query to confirm applied, and panel remains operable throughout.
+  - **Faster status reading**: Sampling, frequency limit detection, and liveness checks now use built-in reads instead of repeatedly launching external commands. Full `status` reduced from 5.0s to 2.9s; panel’s slim version 2.3s. Output format unchanged; diagnostic report unaffected.
+  - Auto-refresh now waits 5 seconds after the previous one completes, and is not triggered while you are operating the panel.
+- **"Run" button no longer guesses whether the manager has WebUI**: Users reported that after zip install, clicking "Run" showed a message like "WebUI opened" but nothing appeared. The script only re-launched the manager home page (button is already inside the manager so no visible change) and did not open WebUI. Guessing by package name could fail and prevent users without WebUI from reaching the numeric menu. Now it does not detect or launch; it always shows status and terminal numeric menu in any environment. The manager’s "Run" window cannot accept input — it only displays the menu and does not hang waiting. To use the menu, run in terminal: `su -c 'sh /data/adb/modules/oplus-cloud-block/action.sh'`. Graphical UI is still available by clicking "WebUI" on the module page.
 
-## v01.7.76（2026-11-25）
-- **脚本限制（内存面板）**：root 脚本/破解工具可按「脚本路径」保存规则，每次启动自动限制 —— 后台 cpuset（只跑小核）+ 全部线程 nice 19 + ionice idle；现有子进程一并限制，之后 fork 的子进程继承设置，不需要反复写。规则不按 PID（每次启动都会变），匹配 argv0、`sh /path/x.sh` 的解释器参数和 root 进程 cwd（app_process/memfd 形态的破解核心靠 cwd 识别）。进程行新增「只限这次 / 以后自动限制这个脚本 / 解除限制」，面板底部可查看和删除规则。**限制前会记台账（PID、启动时间、原 cgroup 组、原 nice、来源）；来源 auto（规则守护）在守护收到 TERM、无规则退出、ensure 重启、删除规则时恢复，来源 once（只限这次）只按 PID 手动解除、不会被删规则或守护重启误恢复；卸载时恢复全部。PID 已被复用（启动时间不符）或进程已退出则跳过，杜绝脚本退出后限制残留。模块自身进程（mem.sh / guard）不会被误限。** 「脚本/工具进程」区与规则区始终显示（没有脚本在跑时也有「手动添加脚本规则」入口，可直接输入 `/data` `/sdcard` 下的路径）。守护只在有规则时运行，规则删空后 10 秒内自动退出；扫描用 ps 一次成表 + awk 预筛，实测单核约 2~3%（原逐进程读 /proc 方案实测占满单核）。
-- **修复「保持无线调试」反复踢掉已连接的 adb**：系统的 `adb_wifi_enabled` 设置值会被单独改成 0，旧逻辑据此写 1 —— 而每次写入都会重启无线调试、换端口并断开正在用的连接（实测日志端口 43131→37469→41453→37233→43459，几分钟一次）。现在以 `service.adb.tls.port` 是否仍在监听为判据：端口还在就不写，服务真停了才重开（5 分钟冷却，避免系统反复关时每 15 秒重启一次）；`wifi-off` 同时清理冷却文件。
-- **守护脚本自动重启**：模块在线更新会整体替换 cpulimit.sh/gamerec.sh，但已在跑的守护仍执行旧代码。现在守护记录启动时的脚本内容摘要，ensure/apply 发现磁盘脚本变化就重启守护；看护循环 120s 内也会自动发现。
-- **游戏识别现场日志**：游戏模式下识别条件（game_pid、名单命中、已选应用命中、前台包名集合）变化时写一行日志，诊断报告新增「最近 6 条游戏识别现场」，用于排查"为什么没识别成游戏"。
-- **「仅游戏」与「指定应用」合并**：游戏模式下，勾选的应用在前台也按游戏处理，不再需要切到「指定应用」模式；游戏名单刷新间隔从 900 拍缩短到约 5 分钟。
+## v01.7.76 (2026-11-25)
+- **Script limiting (Memory panel)**: Root scripts/cracking tools can save rules by "script path". On each start, automatically limited — background cpuset (small cores only) + all threads nice 19 + ionice idle. Existing child processes are limited; subsequent forked children inherit settings, no need to rewrite repeatedly. Rules are not based on PID (which changes each start); matches argv0, interpreter args of `sh /path/x.sh`, and root process cwd (cracking cores in app_process/memfd form are identified by cwd). Process row adds "Limit this time only / Auto-limit this script in future / Remove limit". Rules can be viewed and deleted at the bottom of the panel. **Before limiting, a ledger is recorded (PID, start time, original cgroup, original nice, source). Source auto (rule daemon) restores on TERM, no-rules exit, ensure restart, or rule deletion. Source once (this time only) is manually removed by PID only and will not be accidentally restored by rule deletion or daemon restart. All restored on uninstall. Skips if PID has been reused (start time mismatch) or process already exited, preventing leftover limits after script exit. Module’s own processes (mem.sh / guard) will not be mis-limited.** "Script/Tool Processes" section and rules section are always shown (even when no scripts are running there is a "Manually add script rule" entry; paths under `/data` `/sdcard` can be entered directly). Daemon only runs when rules exist and auto-exits within 10s after rules are emptied. Scanning uses ps once to build table + awk pre-filter; measured ~2-3% single core (previous per-process /proc read method saturated one core).
+- **Fixed "Keep wireless debugging" repeatedly kicking connected adb**: System `adb_wifi_enabled` setting could be individually set to 0; old logic wrote 1 based on that — but each write restarted wireless debugging, changed port, and disconnected active connections (log showed ports 43131→37469→41453→37233→43459 every few minutes). Now uses whether `service.adb.tls.port` is still listening as the criterion: if port is still there, do not write; only restart if service truly stopped (5-minute cooldown to avoid restarting every 15s when system keeps turning it off). `wifi-off` also cleans the cooldown file.
+- **Daemon script auto-restart**: Online module updates fully replace cpulimit.sh/gamerec.sh, but already-running daemon continues old code. Now daemon records script content summary at start; ensure/apply restarts daemon if disk script changed. Watchdog loop also detects within 120s.
+- **Game recognition field logs**: In game mode, writes a log line when recognition conditions change (game_pid, list hit, selected app hit, foreground package set). Diagnostic report adds "Last 6 game recognition scenes" to troubleshoot "why not recognized as game".
+- **Merged "Games only" and "Specific apps"**: In game mode, checked apps in foreground are also treated as games; no longer need to switch to "Specific apps" mode. Game list refresh interval shortened from 900 ticks to ~5 minutes.
 
-## v01.7.75（2026-11-23）
-- **新增「游戏热预算」（实验，默认全关，仅高通）**：针对 GPU 型游戏「第二局掉帧+变暗」。实机取证（PJA110 连续 20 分钟吃鸡）表明根因不是频率被锁，而是大核最高档的尾部功耗把 CPU 温区推到 73~76°C、GPU 到 67°C 后厂商温控把 GPU 压到 475MHz 并限亮 —— 此时皮肤才 52.5°C，按皮肤收回的阈值救不了 GPU。本版思路是**再分配热预算，不是继续加频率**：
-  - **大核稳健档**（GAME_CPU_SWEET=hw）：游戏时大核只用第二高档（实测 PJA110：3187→2726MHz），帧率几乎不掉、发热明显降低。与完整解锁同一个节点、同一套备份/还原与只读锁，只是写不同值。
-  - **GPU 过热保护**（GPU_GUARD=1）：每拍读 kgsl GPU 温度，达到触发线（默认 60°C，实测降档在 67°C）立即降大核频率（落稳健档或整体降频），降到阈值−3°C 并连续两拍才恢复。皮肤信号太慢，改用最先受伤的部件做信号。
-  - **防掉帧变暗**（DISP_GUARD=1）：针对「第二局掉帧+变暗」的直接执行者 —— 显示温控深档。实测 PJA110：显示温度 49°C 落 11 档时屏幕被切 60Hz（vsync 锁死游戏帧率，GPU 占用仅 13% 证明非算力瓶颈）并限亮 100nit；彼时皮肤温区稳定 52°C+。到皮肤触发线（默认 51.5°C）整体降频、最快降温，回落自动恢复。其他机型的触发温度与降档动作可能不同，本保护按皮肤温度提前降频、不依赖具体档表。**不修改厂商档位表**（实测该表编译在框架内、/odm erofs 只读、无运行时接口），以降热配合而非对抗。
-  - **WebUI 预设与指引**：「游戏热预算」卡片新增 **GPU 型游戏（推荐）/ 关闭（CPU 型游戏）** 两个预设——吃鸡/王者等射击、MOBA、多数手游帧率吃 GPU，大核降频不伤帧；原神等开放世界、重计算游戏帧率吃大核频率，降频会直接掉帧，应保持关闭。另有 GPU 过热动作（稳健档/整体降频）切换与各触发温度滑杆；游戏记录新增「热保护降频占比」，验证闭环。
-  - **实机验证（PJA110 · 和平精英 90 帧档，三局对照）**：基线（满频）→ 稳健档 → 稳健档+防掉帧变暗，屏幕降档掉帧累计从约 1186 秒（粘死不恢复）降到约 108 秒（单次 3 分钟自动恢复，**-91%**）；对局段 1% Low 从 60 提升到 **84（+40%）**；对局段平均帧率不变（89.5→89.6）。大核对局内钉 2726MHz（满频 3187）全程稳定，帧率无损说明该游戏为 GPU 型负载。
-  - **GPU 实验上限**（GAME_GPU_CAP=615000000/680000000）：写 kgsl devfreq max_freq，**只降不升、不 chmod 锁死、不与厂商温控抢写**（它压得更低时让它压）；档位不在本机可用档列表时拒绝写入。
-  - 降频期间如实发布 GPU_HOT 状态、性能验证位归零，游戏记录的满频占比能反映降频时长；WebUI 温控面板新增「游戏热预算」分区（现场 GPU 温度/上限/热档、开关与触发温度滑杆）。
-  - 卸载兜底识别稳健档（不再只认 9999999），GPU 实验上限按 conf 精确还原、厂商温控压着更低时不抬高。
-  - **默认配置（新装与升级均生效）**：大核稳健档 + 防掉帧变暗默认开启（PJA110 实测有效）。升级只补缺失键、不覆盖用户已改的值；显式写过 off 的（主动关过）不动。GPU 过热保护与 GPU 实验上限仍默认关。
-  - **修复智能日常档位从未生效过的两个既有 bug**：① mksh 参数展开里未加引号的 `|` 被解析坏（`${K%%|*}` 返回空），所有机型的日常档位匹配静默失败；② 日常档写入后不锁只读，被 oplus-omrg 内核线程 4~6 秒抢写回出厂值，误报「日常档位冲突」。修复后 PJA110 日常档（小核 1900/中核 2323/大核 1843MHz）稳定生效：进游戏自动满频/稳健档、退游戏 30 秒回落省电档，444 只读锁防厂商抢写。
-  - **三个开关的收益与机型/游戏强相关，不承诺普遍提升**；建议用游戏记录的帧率/GPU 频率/温度曲线逐机实测。
-- **内存面板新增「脚本/工具进程」区**：root 启动的脚本和破解工具不在 Android 应用框架里，一键清理（am kill-all）和 force-stop 都管不到——高 CPU 常驻是游戏"莫名发烫"的常见元凶（实测：某破解工具 4 进程烧 3 核，杀掉后 GPU 78°C→59°C、帧率 59→77）。现在「内存与占用」明细会列出这类进程（PID、完整命令、CPU 占比），高占用标黄，可直接停止（kill -9）。安全边界：只收录 /data、/sdcard、/storage 用户分区路径的进程；/data/adb（root 管理器与模块基础设施）、系统分区进程一律排除；停止前二次校验目标仍是脚本进程，防 PID 复用误杀。
-- 温控面板状态文案清理：用实际状态替代「验证/未验证」内部术语；CPU 簇格子改为「上限/实频/硬件上限」三行 + 双进度条（上限条与实频条分色），一眼区分"允许跑高"和"真在跑高"；温控面板按钮点击卡顿修复（脏检查 + 滑杆值缓存，不再同步重刷无关控件）。
-
-## v01.7.74（2026-11-16）
-- 温控限频提示只统计中核/大核：小核被系统常态化限频时不再显示「被别链路压着」，各簇原始频率仍如实保留。
-- 温控面板每次打开立即重读，并在可见时每 5 秒自动刷新状态；有未保存修改时暂停自动刷新，不覆盖用户输入。
-- 新装默认启用推荐温控配置（仅游戏、55/80°C，智能调和与 affinity 默认关闭）；「运行」按钮采用 Magisk 黑名单，覆盖 KernelSU/Next、SukiSU Nova/Ultra、FinaSU、BakaSU/ReSukiSU、APatch、MMRL 的 WebUI 入口，KernelSU Next 额外尝试显式打开本模块 WebUI；未知环境不再误判无 WebUI，可用 `action.sh --menu` 强制数字菜单。升级不覆盖现有配置。
-- 修复 ColorOS 上 `am start MAIN` 无法解析管理器首页的问题，改用 `monkey` 拉起；PJA110 官方 KernelSU 已实测可进入管理器，且不修改温控配置。
-- 新增可选的游戏/日常智能调和：保留原「仅游戏」频率行为，非游戏一段时间后可使用已验证的日常降顶档位；没有机型档位就保持系统调度，不虚报省电。
-- 新增只读线程观测和逐 TID affinity 规则：需要先用 `cpulimit.sh observe` 观测并显式配置规则，支持写后回读、原值恢复、PID/TID 防复用和冲突放弃，不自动猜关键线程、不锁单核、不改实时优先级。
-- 修复无效温区读数、天玑缺少最低 OPP 时误锁最高频、热重载关闭未走平台恢复等安全边界；游戏记录新增性能/日常/affinity 生效比例和质量标记。
-- 独立审查后进一步修复：超大数字温度/配置失效开放、QCOM/MTK 写入中断恢复、外部改写所有权、同秒等长配置热重载、affinity 规则热切换及陈旧状态误计。
-- 智能开关和线程开关默认关闭；FPS、功耗和温度收益必须逐机逐游戏实测，本版不承诺普遍提升。
-
-## v1.7.13（2026-11-09）
-- **天玑（联发科）机型可以用了**：厂商把天玑各 CPU 簇的频率压得很低，本模块现在会把它放开
-  （上限到硬件满频、调频策略换回正常的），并带温度保护与一键还原。不碰任何厂商温控/调度服务。
-  - 内核只给 `powersave` 的机器不做（放开反而更慢），仍如实显示「本机不支持」。
-- **天玑机型温度保护以前形同虚设，已修**：天玑上十几个名字像 CPU 温度的温区其实是**恒定死值**
-  （都读 34°C），旧逻辑选中了它们，阈值 80°C 永远触发不了。改成**在候选里取读数最高的**。
-  状态里新增 `ZONE_PICK`，可看到为什么选了某个温区。
-- **天玑机型游戏记录以前没有帧率，已修**：新增一条**不依赖芯片厂商**的帧率来源，
-  高通机型不受影响。
-- **游戏记录的最高温与温控收回的温度以前可能不是同一个温区，已修**：两处挑温区的规则不一致
-  （尤其 WebUI 默认的「自动」档会走岔）。现在统一规则，保证是同一个温区。
-- **多 CPU 簇机型的面板显示**：温控性能面板过去固定 3 格，只有 2 个 CPU 簇的机型第三格一直空着，
-  像少了数据。现在**按本机实际簇数显示**；诊断报告里对应的字段也是。
-- **诊断报告**新增「已安装的模块」（一眼看出是不是别的调度模块在搞事）和
-  「与官方内核设备树比对」（自动匹配本机平台，列出温区/簇数差异）。
-- **限频检测更准**：不再靠猜测，改为按平台如实判断「本层是否已解除」。
-
-## v1.7.11（2026-11-06）
-- **新增「撤销模块全部改动」**（WebUI「工具」）：把本模块禁用过的所有应用和组件恢复成出厂状态，清空拦截清单（原清单先备份），还原 CPU 上限。不删数据、不用重启。账号登录异常、桌面卡片不显示时使用。
-- **新增「保持 USB 调试 / 无线调试」**（WebUI「工具」，默认关闭）：关闭开发者模式后，模块自动把 USB 调试打开回来；无线调试在连着 Wi-Fi 时自动打开（Android 11 以上才有）。临时 root 重启后，要等重新获取 root、模块启动后才生效。
-- **新增「导出诊断报告」**（WebUI「工具」）：遇到问题时一键生成报告到「下载」目录，点「在文件管理中打开」，长按报告选「发送」用 QQ、微信发给作者；也可以「复制报告」直接粘贴进聊天框，或去 Gitee 反馈。只读，不含账号、手机号、IMEI、应用列表。
-- **修复取消勾选后不生效**：WebUI 里取消勾选的项现在一定会发出启用命令，不再依赖状态检测（部分机型上组件状态读不准，会出现「取消了但仍被禁用」）。
-- **默认不再拦截「桌面卡片云配置」**（com.oplus.pantanal.ums）：拦截它会导致桌面/主题的组件卡片、流体云不显示。已经被禁用的，用「撤销模块全部改动」或在 WebUI 里取消勾选后点「应用」即可恢复。
-- **兼容老内核的高通机型**：限频节点在 /sys/module/msm_performance 下的机型（如 4.14 内核）也能识别。没有备份时的「出厂值」兜底，非 Ace 2 Pro 机型改用本机每核硬件上限，不再套用 Ace 2 Pro 的档位。
-- **联发科/天玑机型不再空转**：没有高通 msm_performance 节点时，温控性能显示「本机不支持」，守护不启动、不改 CPU 频率；安装时会提示。
-- **新增「游戏记录」**：自动记录每局游戏的平均/最低/最高帧率与 1% Low、大核/中核/GPU 频率、机身最高温度、满频时间占比、掉电。
-  游戏在前台才算（切后台超过 30 秒或退出即结束一局），保留最近 50 局；清空前会另存，可恢复。
-  帧率以「对局段」（游戏切到最高刷新率的那段，如 90/120Hz）为主显示，大厅 60Hz、加载/结算等静止画面不计入。
-  - **卡顿统计**：对局里低于刷新率 90% 的秒数、占比和最长连续卡顿。
-  - **曲线**：点「曲线」查看整局帧率与机身温度的变化（每 10 秒一个点）。
-- **游戏切到后台自动收回满频**：「仅游戏」模式以前只看游戏进程在不在，王者退到后台进程常驻，桌面上也一直满频。
-  现在只在游戏处于前台时满频，切出去 15 秒后收回（回微信、拉通知栏这种短暂切出不会来回切换）。
-- **每个游戏单独设温度阈值**：在「游戏记录」里点「温度阈值」，没设的游戏跟随全局阈值。
-- **修复「关闭并还原」约 2 分钟后又自动满频**：关闭现在会保存为关闭状态，看护循环和重启都不会再自动打开。
-- **温度滞回生效**：超过阈值收回后，要降到「阈值 − 3°C」以下才重新解锁，不再在阈值附近反复切换。
-- **出厂上限备份更可靠**：不会把空值或已解锁的值当作备份，避免以后还原失败。
-- **卸载不再写死 Ace 2 Pro 的档位**：优先还原本机备份的原值，其他机型卸载更安全。
-- 守护更省电：温区号缓存、游戏检测一次扫描、「指定应用」模式不再每 5 秒跑 dumpsys。
-- WebUI：开启失败会如实提示错误；关闭后「开启」按钮可直接点。
-- **修复新装机型上所有守护都不启动**：安装包里脚本没有执行权限（644）时，开机自检会全部跳过，
-  温控解除和游戏记录都不生效（日志里只有「看护循环已启动」，没有后面两条）。安装脚本现在会显式设权限。
-- **修复新机型温度保护失效**：没有 `skin-msm-therm` 温区的机型（天玑、骁龙 8 Elite 等）以前读不到温度，
-  或退到一个不随负载变化的外壳温区上（实测满频时外壳仅 37~40°C，甚至三个 shell_* 同值不动），等于没有保护。
-  现在按「机身表面 → CPU 结温 → 外壳」自动换温区；用 CPU 结温时阈值自动切到单独的高温档。
-  **WebUI 里现在有两个阈值滑杆**：「机身/外壳」55°C 与「CPU 结温」80°C，各管一档，只按当前温区那档生效。
-- **每个游戏的温度阈值改为「相对全局」**：以前存绝对值，在 CPU 结温机型上会变成荒谬的数字。现在存差值，换机型仍然合理；旧的绝对值配置自动兼容。
-- **游戏记录支持天玑 GPU**：以前只读高通的 kgsl 节点，天玑上 GPU 一栏永远是空的。现在自动识别 GED 与 gpufreq 节点。
-- **诊断报告大扩充**：新增天玑专项探测（fpsgo / gbe / mtk_core_ctl / fbt_cpu / thermal_message / GED / dvfsrc）、
-  高通新平台（lmh 频率限制、walt）、cpuset 与 uclamp 现场、全部温区（并标出模块会选哪个）、
-  冷却设备状态、频率是否被钉住（连续采样）、ColorOS 温控档位表与老化属性、
-  组件拦截失败的真实原因、守护起不来时的 SELinux 拒绝与权限排查。
-- **诊断报告新增「限频链路取证」**：临时开内核 trace（约 10 秒，读完立即关闭并还原缓冲），
-  用 `power/cpu_frequency_limits`（内核通用事件，带调用者）回答「到底是谁在给 CPU 设上限」，
-  用 `schedwalt/update_cpu_capacity` 的 `thermal_cap` 与 `arch_capacity` 判断「是不是温控干的」
-  （两者相等即证明与温度无关）。OPLUS 机型另有 OMRG 状态机事件。输出会聚合成统计，报告不会因此变大。
-- **修复「实际被压却显示已满频」**（重要）：以前只按解锁节点判断，节点是解锁值就报「已满频」；
-  但节点解开不等于频率真的上去了 —— 实测有机器节点已是解锁值、实际频率仍被压在 19%。
-  现在改为比较每个核心组的实际上限与硬件上限，并**采样取最小值**
-  （别的链路在毫秒级来回翻转，单次读数有约十分之一概率误报「没被压」）。
-  状态改为「已满频 / 已解除但被别的链路压着 / 待命」三种，并列出被压到百分之多少。
-- **诊断报告文件名带机型**：形如 `ColorOS温控与云控-诊断-PJA110-20261106-1530.txt`，
-  一次收多台机器的报告时便于分辨。
-- **修复诊断报告里「组件在不在包里」恒为「不存在」**：改用整包 dump 做匹配
-  （`dumpsys package <包>/<组件>` 这种写法 AOSP 不支持，只会返回找不到包）。
-- **修复「仅游戏」模式的文案自相矛盾**：以前只要本层没解锁且频率低于硬件上限就报
-  「待命（本层未解除），且实际频率被压」—— 但「仅游戏」模式没开游戏时，节点本来就被还原成出厂值，
-  这是设计如此。用户一打开 WebUI（游戏必然不在前台）就看到这句，以为模块坏了。
-  现在只在本应满频时才报「被压」，否则照常显示「待命 · 游戏在前台时满频」。
-- **更新日志支持折叠**：每个版本默认限高约 210px，超出部分显示「▼ 展开全部」，
-  点开后变「▲ 收起」。以前最新一版几十条会把面板撑得很长，想翻旧版本要滑很久。
-- **修复豆包/豆包输入法被误判为游戏**：游戏名单不再读 `uxicons/game_app.png`（非游戏也有这个图标），只用游戏空间的启动记录。
-- 守护单次检查从约 0.8 秒降到约 0.1 秒（去掉大量外部命令调用）。
-- 修复内存面板「停止」按包名前缀误判；云控快照回滚改用当前目录的归属与 SELinux 上下文。
-
-## v1.7.10（2026-11-05）
-- 「关于我们」新增**复制仓库地址**（GitHub 开源仓库）。
-- 已上架 KernelSU 官方模块仓库（modules.kernelsu.org）。
-
-
-> v1.7.9：新增「关于我们」更新日志入口；支持在线更新（update.json）。
-
-## v1.7.8（2026-11-04）
-- **修复游戏检测悖论**：原来判断「前台是不是游戏」，导致切到 WebUI 查看配置时必然显示「未检测到游戏」。
-  现改为只看「游戏进程是否在运行」，与前台无关。
-- **修复游戏层频率上限未解除**：`[ -w ]` 对 `/proc` 伪文件误判导致跳过，改为直接写入。
-- **核频显示改为「上限 / 满频」**（如 `1843 / 3187M`）：被压标黄、满频标绿，一眼看出有没有被限频。
-- 面板打开时显示「读取中」，不再先闪默认值。
-
-## v1.7.7（2026-11-04）
-- 修复「保存选择」后应用选择弹窗不关闭的问题。
-
-## v1.7.6（2026-11-04）
-- 修复「指定应用」模式保存不了：现在「保存选择」会直接切到该模式并写入生效。
-
-## v1.7.5（2026-11-04）
-- 修复首次点击「温控性能 / 内存占用」无反应（第二次才生效）。
-- 应用列表不再硬编码名称：改为动态读取真实应用名，未收录的回退显示包名。
-- 修复「保存选择」无反应、关闭后重开温控又弹选择器。
-
-## v1.7.4（2026-11-04）
-- 作者署名改为 酷安@谋事在人成事在天。
-
-## v1.7.3（2026-11-04）
-- 修复应用选择器勾不上、不显示应用名的问题。
-
-## v1.7.2（2026-11-04）
-- 温度显示改为「机身 / 外壳」双温度。
-- 参数项增加「(推荐)」标注。
-
-## v1.7.1（2026-11-04）
-- 状态文案改为带原因（如「待命 · 未检测到游戏」「待命 · 机身 58.0°C 已超阈值」）。
-
-## v1.7.0（2026-11-04）
-- **模块改名为「ColorOS 温控与云控」**（不再只是云控拦截）。
-- WebUI 全面卡片胶囊化；「云控残留清理」并入「云控与遥测」；内存与占用合并。
-- **移除温度伪装**（经实测对限频无效）。
-- 新增「指定应用」生效范围。
-
-## v1.6.0（2026-11-04）
-- **新增「CPU 上限解除」核心功能**：解除出厂施加的 CPU 频率上限（大核 58% → 100%）。
-- 两层天花板全部解除：全局 `msm_performance` + 游戏场景 `game_opt`。
-- 带温度保护与一键还原。
-
-## v1.4.0（2026-11-02）
-- 云控拦截支持组件级（`包名/类名`），避免禁用整包影响账号/支付/游戏联运。
-
-## v1.3.1
-- 云控/OTA 拦截、温度伪装、内存/CPU 面板、关于我们。
-
-## v1.0.0
-- 首个版本：拦截 ColorOS/一加的 OTA、系统应用静默更新与云控。
+*(Older versions: see CHANGELOG.zh.md for full Chinese original, or root CHANGELOG.en.md / CHANGELOG.ru.md for translations.)*
