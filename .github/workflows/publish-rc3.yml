@@ -1,0 +1,63 @@
+name: Publish RC3
+on:
+  push:
+    branches:
+      - build/01.7.78-rc3
+    paths:
+      - .github/workflows/publish-rc3.yml
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'DECEPTNKOH/ColorOS-thermal'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate ZIP and JavaScript
+        run: |
+          unzip -t oplus-cloud-block-01.7.78-rc3.zip
+          unzip -q oplus-cloud-block-01.7.78-rc3.zip -d "${RUNNER_TEMP}/rc3"
+          diff -r module "${RUNNER_TEMP}/rc3"
+          grep -Fx 'version=01.7.78-rc3' module/module.prop
+          grep -Fx 'versionCode=191' module/module.prop
+          node --check module/webroot/app.js
+          node --check module/webroot/i18n.js
+      - name: Chromium layout regression
+        run: node verify-layout.cjs
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v01.7.78-rc3 oplus-cloud-block-01.7.78-rc3.zip \
+            --repo DECEPTNKOH/ColorOS-thermal \
+            --target 0ba11aba7ac86408e2e6d084c175e93e395731f7 \
+            --title 'ColorOS Thermal 01.7.78-rc3' \
+            --prerelease \
+            --notes 'Fix cloud cleanup button layout and responsive action groups across localized panels. Shorter consistent labels. Three-language viewport regression checks. Real-device confirmation pending.'
+      - name: Remove obsolete fork releases, tags and test branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=DECEPTNKOH/ColorOS-thermal
+          for tag in v01.7.74 v01.7.75 v01.7.76 v01.7.77 v01.7.77-beta v01.7.77-beta2 v01.7.77-beta3 v01.7.77-beta4 v01.7.77-beta6 v01.7.77-beta7 v01.7.77-beta8 v01.7.77-beta9 v01.7.77-beta10 v01.7.78-rc2 v1.7.9 v1.7.10 v1.7.11-2 v1.7.13; do
+            if gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
+              gh release delete "$tag" --repo "$repo" --yes
+            fi
+            if gh api "repos/$repo/git/ref/tags/$tag" >/dev/null 2>&1; then
+              gh api --method DELETE "repos/$repo/git/refs/tags/$tag"
+            fi
+          done
+          while read -r branch expected; do
+            actual=$(gh api "repos/$repo/git/ref/heads/$branch" --jq .object.sha)
+            if [ "$actual" = "$expected" ]; then
+              gh api --method DELETE "repos/$repo/git/refs/heads/$branch"
+            else
+              echo "Skipping changed branch $branch"
+            fi
+          done <<'BRANCHES'
+          build/localization-test db0ec4a4dec9074379e6c9b5081b9640c8f76b69
+          build/01.7.78-rc1 c08a00d6ad97568b02c36d05aa2834ec74212dda
+          build/01.7.78-rc2 30277410e8abad86dd2214e3ad8c131959e33329
+          fix/webui-localization 60e77c52317fe0c46cc7e2dd215845f06b82235a
+          BRANCHES
