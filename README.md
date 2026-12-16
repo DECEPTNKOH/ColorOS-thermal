@@ -59,7 +59,7 @@ After installation, open the module's **WebUI** in the KernelSU manager.
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.en.md](CHANGELOG.en.md).
 
 ## Author
 
